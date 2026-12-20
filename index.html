@@ -95,7 +95,7 @@ dialog label{display:grid;gap:4px}
 textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}
 [hidden]{display:none!important}
 .wrap{flex-wrap:wrap}
-#note{width:100%;font-size:13px}
+#note{width:100%;font:inherit;font-size:13px;resize:vertical;min-height:56px}
 #guide{padding-bottom:18px}
 #paper{display:none}
 @media(min-width:1500px){.strip{height:72px;padding-block:10px}.bar{min-height:98px}.lower{grid-template-columns:minmax(0,1fr) 392px}}
@@ -103,16 +103,37 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 @media(max-width:850px){.lower{grid-template-columns:1fr}.logo{font-size:15px}.wide{display:none}header{height:auto;min-height:60px;flex-wrap:wrap;padding:9px 3%}.row{gap:6px}main{margin-top:14px}.transport{padding:12px}#title{width:90vw}.project{flex-wrap:wrap}.bar{padding:6px}.track .strip{padding-left:7px}:root{--track:154px}.footer{gap:8px}#piano{max-width:460px}}
 @media(max-width:500px){#bars{grid-template-columns:repeat(2,1fr)}.bar{min-height:68px}button{padding:8px}.gridbox,aside{padding:12px}.compact{padding:6px 8px}#timeline{font-size:11px}.transport .row{flex-wrap:wrap}:root{--track:135px}.strip .row{gap:3px}.strip input{margin:0 0 0 5px}main{width:96%}}
 @media print{body{background:white;color:black}header,main,dialog,#toast{display:none!important}#paper{display:block}#paper>div{display:grid;grid-template-columns:repeat(4,1fr)}#paper article{break-inside:avoid;border:1px solid #888;padding:12px;font-size:21px;overflow-wrap:anywhere}#paper h1{font-size:26px}#paper p{font-size:12px;color:#444;margin:0 0 4px}}
+
+#cliptrack{min-width:0;width:100%}#instrument{padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#202630}
+#instrument select{font-size:13px;font-weight:600;min-width:135px}
+#instrument .row{flex-wrap:wrap;gap:8px}
+#level{width:clamp(84px,8vw,150px);accent-color:var(--mint);padding:0}
+#pct{color:var(--mint);width:44px;font-size:12px}
+#lastnote{display:inline-block;text-align:center;min-width:38px;font-weight:650;font-size:14px;color:var(--sun)}
+#recbtn{border-color:#91535e;color:#ffc5cc;background:#442831;font-size:13px}
+#recbtn:before{content:'';border-radius:50%;height:10px;width:10px;background:#ff7287}
+.recording #recbtn{color:white;background:#b1334b}
+.recording #recbtn:before{display:none}
+.recording #studio{border-color:#ad4058}
+#recmsg{color:#ffa5b1;font-size:12px;font-weight:600}
+#precount{accent-color:var(--mint);margin:0}
+#instrument label{font-size:12px;color:#c0ccdb}
+#instrument label.row{gap:6px}
+.strip .midfile{width:37px;color:var(--sun);border:1px solid #735d42;flex-shrink:0}
+.strip .name{flex:1}
+.footer #hint{flex:1;min-width:190px}
+@media(min-width:1200px){#studio{margin-top:11px}main{margin-top:16px}.strip{height:60px;padding-block:6px}.transport{padding:10px 16px}}
+@media(max-width:850px){#instrument{padding:9px}#instrument .row{gap:6px}#instrument select{font-size:12px;padding:7px}.strip .midfile{width:30px}}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.1</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.2</small></div>
 <div class="row"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
 <div class="spread project">
 <div><div class="kicker" id="tag"></div><input id="title" maxlength="96" aria-label="Songtitel" spellcheck="false"><div id="summary" class="muted small"></div></div>
-<div class="row wrap"><button id="add" data-i="plus">Eigene Spur</button><button id="load" class="primary" data-i="up">Mix oder Stems laden</button></div>
+<div class="row wrap"><button id="add" data-i="plus">Eigene Spur</button><button id="load" class="primary" data-i="up">ZIP oder Stems laden</button></div>
 </div>
 <section id="studio">
 <div class="spread transport">
@@ -121,18 +142,25 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 <label for="bpm">BPM</label><input id="bpm" type="number" step=".01" value="84" min="30" max="300"><button id="tap" class="compact" title="Mindestens vier Viertel mitklopfen">Tap</button>
 <label for="origin">Takt 1 ab</label><input id="origin" type="number" step=".001" min="0" value="0" aria-label="Beginn in Sekunden"><small>s</small><button class="compact" id="set1" title="Cursor als ersten Taktschlag festlegen">Hier</button></div>
 </div>
+<div class="spread" id="instrument">
+ <div class="row"><button id="midiin" class="compact" data-i="keys">MIDI-Keyboard</button>
+ <label for="preset">Klang</label><select id="preset" aria-label="Instrument"></select>
+ <label for="level">Pegel</label><input id="level" type="range" min="0" max="150" value="90" step="1" aria-label="Keyboard-Lautstärke"><output id="pct" for="level">90 %</output>
+ <span id="lastnote" title="Zuletzt gespielte Note">–</span><button class="ghost compact" id="panic">Töne aus</button></div>
+ <div class="row"><span id="recmsg"></span><button id="rescue" hidden>MIDI retten</button><label class="row"><input type="checkbox" id="precount" checked>1 Takt vorzählen</label><button id="recbtn" aria-pressed="false">Aufnehmen</button></div>
+</div>
 <div id="timeline">
 <div id="ruler"><div>SPUREN &nbsp; / &nbsp; 4⁄4</div><div><canvas id="rulercanvas"></canvas></div></div>
 <div id="tracks"></div><div id="mark"></div><div id="playhead"></div>
 </div>
-<div class="spread footer"><small id="hint"></small><div class="row"><button class="ghost compact" id="resetMix">M / S zurücksetzen</button><button id="midiin" class="compact" data-i="keys">MIDI-Keyboard</button></div></div>
+<div class="spread footer"><small id="hint"></small><div class="row"><button class="ghost compact" id="resetMix">M / S zurücksetzen</button></div></div>
 </section>
 <div class="lower">
 <section class="gridbox">
 <div class="spread wrap"><div class="row"><h2>Akkordblatt</h2><span class="pill" id="filled"></span><button class="compact" id="batch" data-i="wave">Seite schätzen</button></div><div class="row"><button class="ghost compact" id="prev" aria-label="Vorige Takte" data-i="left"></button><span class="small" id="page"></span><button class="ghost compact" id="next" aria-label="Nächste Takte" data-i="right"></button></div></div>
 <div id="bars"></div><p class="small" id="draft" style="color:var(--sun);margin-bottom:10px" hidden>Gelb = Hörvorschlag. Takt anklicken, prüfen und mit ✓ eintragen. Nur eingetragene Akkorde werden exportiert.</p>
 <div class="spread wrap"><button class="compact ghost" id="follow">Zum Abspielkopf</button><div class="row wrap"><button id="paste" class="compact" data-i="edit">Mehrere Takte</button><button id="print" class="compact" data-i="print">Drucken</button><button id="bb" class="compact">BiaB-Text</button><button id="mid" class="compact" data-i="down">MIDI für Live</button></div></div>
-<hr><label class="small" for="note">Meine Idee für diesen Abschnitt</label><input class="mt" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300">
+<hr><label class="small" for="note">Meine Idee für diesen Abschnitt</label><textarea class="mt" rows="2" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300"></textarea>
 </section>
 <aside>
 <div class="spread"><h2 id="editor"></h2><button id="hear" class="ghost compact" data-i="speaker">Vorspielen</button></div>
@@ -147,11 +175,677 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 </div>
 <div class="spread wrap mt small" id="guide"><span>Lokale Verarbeitung · Audio bleibt auf diesem Gerät</span><div class="row"><button class="ghost compact" id="demo">Demo laden</button><button class="ghost compact" id="how">Kurzanleitung</button></div></div>
 </main>
-<input type="file" id="files" hidden multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac">
-<input type="file" id="proj" hidden accept=".json">
+<input type="file" id="files" hidden multiple accept=".zip,.acorder,audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac">
+<input type="file" id="proj" hidden accept=".json,.acorder,.zip">
 <dialog id="modal"><div class="spread"><h2 id="mtitle"></h2><button id="close" class="ghost" aria-label="Schließen" data-i="x"></button></div><div id="inside"></div></dialog>
 <div id="toast" hidden role="status"></div><div id="paper"></div>
 <script>
+/* ACORDER · Local ZIP import (stored / raw DEFLATE), lossless project export (stored). */
+(function () {
+  'use strict';
+  const MiB = 1048576, LIMIT = 1024 * MiB, ITEMS = 1024, PATH = 2048;
+  const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', {fatal:true});
+  const cp437 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ';
+  const mime = new Map(Object.entries({
+    mp3:'audio/mpeg', wav:'audio/wav', wave:'audio/wav', m4a:'audio/mp4', aac:'audio/aac',
+    flac:'audio/flac', ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', aiff:'audio/aiff',
+    aif:'audio/aiff', webm:'audio/webm', mp4:'audio/mp4', mid:'audio/midi', midi:'audio/midi', json:'application/json'
+  }));
+  function fail(text) { throw new Error(text); }
+  function check(condition) { if (!condition) fail('Die ZIP-Datei ist beschädigt oder unvollständig.'); }
+  function limit(size) { if (size > LIMIT) fail('Im ZIP sind mehr als 1 GiB Daten. Bitte kleinere Projekte verwenden.'); }
+  const u16 = (view,p) => view.getUint16(p,true), u32 = (view,p) => view.getUint32(p,true);
+  async function view(blob,pos,len) {
+    check(pos>=0 && len>=0 && pos+len<=blob.size);
+    return new DataView(await blob.slice(pos,pos+len).arrayBuffer());
+  }
+  const table = Uint32Array.from({length:256},(_,c)=>{
+    for(let i=0;i<8;i++) c = (c>>>1) ^ ((c&1) ? 0xedb88320 : 0);
+    return c;
+  });
+  function crc(bytes, old=0) {
+    let v = old ^ -1;
+    for(let i=0;i<bytes.length;i++) v = (v>>>8) ^ table[(v^bytes[i])&255];
+    return (v^-1)>>>0;
+  }
+  async function checksum(blob) {
+    let c = 0;
+    for(let p=0;p<blob.size;p+=4*MiB) c = crc(new Uint8Array(await blob.slice(p,p+4*MiB).arrayBuffer()),c);
+    return c;
+  }
+  function filename(raw,extra,flags) {
+    if (!(flags & 2048)) {
+      // Prefer a validated Info-ZIP Unicode path over legacy code page bytes.
+      for(let pos=0;pos+4<=extra.byteLength;) {
+        const tag=u16(extra,pos), len=u16(extra,pos+2);
+        pos+=4;
+        if(pos+len>extra.byteLength) break;
+        if(tag===0x7075 && len>5 && extra.getUint8(pos)===1 && u32(extra,pos+1)===crc(raw)) {
+          try { return decoder.decode(new Uint8Array(extra.buffer,extra.byteOffset+pos+5,len-5)); } catch {}
+        }
+        pos+=len;
+      }
+    }
+    try { return decoder.decode(raw); } catch {
+      if(flags & 2048) fail('Ungültiger UTF-8-Dateiname im ZIP.');
+      // ZIP defaults to CP437. Also accept unflagged Western Windows umlauts.
+      if (raw.some(b=>[0xc4,0xd6,0xdc,0xdf,0xe4,0xf6,0xfc].includes(b)) &&
+          !raw.some(b=>[0x81,0x84,0x8e,0x94,0x99,0x9a,0xe1].includes(b)))
+        return new TextDecoder('windows-1252').decode(raw);
+      return Array.from(raw,b=>b<128 ? String.fromCharCode(b) : cp437[b-128]).join('');
+    }
+  }
+  function path(raw,seen) {
+    if(typeof raw!=='string') fail('Dateiname im ZIP fehlt.');
+    const name=raw.replace(/\\/g,'/');
+    const parts=name.split('/');
+    if(parts.at(-1)==='') parts.pop();
+    if(!parts.length || parts.some(p=>!p || p==='.' || p==='..') || /[:\x00-\x1f\x7f]/.test(name) ||
+       encoder.encode(name).length>PATH) fail('Unzulässiger Pfad im ZIP.');
+    const id=name.normalize('NFC');
+    if(seen.has(id)) fail('Doppelter Pfad im ZIP: '+name);
+    seen.add(id);
+    return name;
+  }
+  async function unpack(data,method,size,expected,name) {
+    const bad=()=>fail('Fehler beim Entpacken von „'+name+'“. Bitte das ZIP erneut herunterladen.');
+    let content=data;
+    if(method===0) {
+      if(data.size!==size) bad();
+      if(await checksum(data)!==expected) fail('CRC-Prüfung fehlgeschlagen: '+name);
+    } else {
+      if(method!==8) fail('Nicht unterstützte ZIP-Komprimierung bei „'+name+'“. Bitte zuerst entpacken.');
+      let unzip;
+      try { unzip=new DecompressionStream('deflate-raw'); }
+      catch { fail('Dieser Browser unterstützt kein ZIP-Deflate. Bitte entpackte Audiodateien öffnen.'); }
+      // Bound the compressed input chunks too, so expansion cannot outrun the checks.
+      let p=0, total=0, c=0, batch=0;
+      const source=new ReadableStream({
+        async pull(controller) {
+          if(p===data.size) { controller.close(); return; }
+          const bytes=new Uint8Array(await data.slice(p,p+16384).arrayBuffer());
+          p+=bytes.length;
+          controller.enqueue(bytes);
+        }
+      });
+      const parts=[], chunks=[], reader=source.pipeThrough(unzip).getReader();
+      function flush() { if(chunks.length) parts.push(new Blob(chunks)); chunks.length=0; batch=0; }
+      try {
+        for(;;) {
+          const {value,done}=await reader.read();
+          if(done) break;
+          total+=value.byteLength;
+          if(total>size) bad();
+          c=crc(value,c); chunks.push(value); batch+=value.byteLength;
+          if(batch>=4*MiB) flush();
+        }
+      } catch {
+        try { await reader.cancel(); } catch {}
+        bad();
+      } finally { reader.releaseLock(); }
+      if(total!==size) bad();
+      if(c!==expected) fail('CRC-Prüfung fehlgeschlagen: '+name);
+      flush(); content=new Blob(parts);
+    }
+    const base=name.split('/').pop();
+    return new File([content],base,{type:mime.get(base.split('.').pop().toLowerCase())||'application/octet-stream'});
+  }
+  async function open(blob) {
+    if(!blob || typeof blob.slice!=='function' || blob.size<22) fail('Bitte eine gültige ZIP-Datei wählen.');
+    if(blob.size>LIMIT+16*MiB) fail('ZIP-Datei zu groß. Bitte maximal 1 GiB Nutzdaten verwenden.');
+    const start=Math.max(0,blob.size-65557), tail=await view(blob,start,blob.size-start);
+    let at=tail.byteLength-22;
+    while(at>=0 && (u32(tail,at)!==0x06054b50 || at+22+u16(tail,at+20)!==tail.byteLength)) at--;
+    if(at<0) fail('ZIP-Ende fehlt. Bitte die vollständige ZIP-Datei öffnen.');
+    const count=u16(tail,at+10), length=u32(tail,at+12), offset=u32(tail,at+16);
+    if(u16(tail,at+4)||u16(tail,at+6)||count!==u16(tail,at+8)) fail('Mehrteilige ZIP-Dateien bitte zuerst entpacken.');
+    if(count===65535 || length===0xffffffff || offset===0xffffffff) fail('ZIP64-Dateien bitte zuerst entpacken.');
+    if(count>ITEMS || length>8*MiB) fail('Zu viele Einträge oder Metadaten im ZIP.');
+    check(offset+length===start+at);
+    const cd=await view(blob,offset,length), entries=[], seen=new Set(), ranges=[];
+    let pos=0,total=0;
+    for(let i=0;i<count;i++) {
+      check(pos+46<=length && u32(cd,pos)===0x02014b50);
+      const flags=u16(cd,pos+8), method=u16(cd,pos+10), sum=u32(cd,pos+16);
+      const packed=u32(cd,pos+20), size=u32(cd,pos+24), n=u16(cd,pos+28), e=u16(cd,pos+30);
+      const next=pos+46+n+e+u16(cd,pos+32), header=u32(cd,pos+42);
+      check(n>0 && n<=PATH && next<=length && u16(cd,pos+34)===0 && header+30<=offset);
+      if(flags&0x2041) fail('Passwortgeschützte ZIP-Dateien bitte zuerst entpacken.');
+      if((u32(cd,pos+38)>>>28)===10) fail('ZIP-Dateien mit symbolischen Verknüpfungen werden nicht geöffnet.');
+      total+=size; limit(total);
+      const raw=new Uint8Array(cd.buffer,pos+46,n);
+      const name=path(filename(raw,new DataView(cd.buffer,pos+46+n,e),flags),seen);
+      const local=await view(blob,header,30+n);
+      check(u32(local,0)===0x04034b50 && u16(local,6)===flags && u16(local,8)===method &&
+            u16(local,26)===n && raw.every((byte,j)=>byte===local.getUint8(30+j)));
+      if(!(flags&8)) check(u32(local,14)===sum && u32(local,18)===packed && u32(local,22)===size);
+      const from=header+30+n+u16(local,28), to=from+packed;
+      check(to<=offset && (method!==0 || packed===size));
+      ranges.push([header,to]);
+      if(!name.endsWith('/')) entries.push({name,size,file:()=>unpack(blob.slice(from,to),method,size,sum,name)});
+      pos=next;
+    }
+    check(pos===length);
+    ranges.sort((a,b)=>a[0]-b[0]);
+    for(let i=1;i<ranges.length;i++) check(ranges[i][0]>=ranges[i-1][1]);
+    return entries;
+  }
+  async function pack(files) {
+    if(!Array.isArray(files)||files.length>ITEMS) fail('Maximal 1024 Dateien pro Projekt.');
+    const seen=new Set(), data=[], directory=[];
+    const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+    const date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+    let offset=0, total=0, cdSize=0;
+    const items=files.map(({name,blob})=>{
+      const key=path(name,seen);
+      if(key.endsWith('/')||!blob||typeof blob.arrayBuffer!=='function'||typeof blob.slice!=='function'||
+         !Number.isSafeInteger(blob.size)||blob.size<0) fail('Ungültige Projektdatei: '+key);
+      total+=blob.size; limit(total);
+      return {raw:encoder.encode(key),blob};
+    });
+    for(const {raw,blob} of items) {
+      const sum=await checksum(blob);
+      const local=new DataView(new ArrayBuffer(30)), cd=new DataView(new ArrayBuffer(46));
+      local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(6,2048,true);
+      local.setUint16(10,time,true); local.setUint16(12,date,true); local.setUint32(14,sum,true);
+      local.setUint32(18,blob.size,true); local.setUint32(22,blob.size,true); local.setUint16(26,raw.length,true);
+      cd.setUint32(0,0x02014b50,true); cd.setUint16(4,20,true);
+      new Uint8Array(cd.buffer,6,26).set(new Uint8Array(local.buffer,4,26));
+      cd.setUint32(42,offset,true);
+      data.push(local,raw,blob); directory.push(cd,raw);
+      offset+=30+raw.length+blob.size; cdSize+=46+raw.length;
+    }
+    const end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true); end.setUint16(8,items.length,true); end.setUint16(10,items.length,true);
+    end.setUint32(12,cdSize,true); end.setUint32(16,offset,true);
+    return new Blob([...data,...directory,end],{type:'application/zip'});
+  }
+  window.Archive={open,pack};
+})();
+
+/* Coarse-to-fine pulse estimate for roughly constant, percussive 4/4 recordings.
+   The first metric accent is a suggestion, not a proof of bar numbering. */
+(()=>{
+  'use strict';
+  const hz=200;
+  function transients(track){
+    const b=track.buffer, sr=b.sampleRate, pos=Number(track.offset)||0;
+    const a=b.getChannelData(0), c=b.numberOfChannels>1?b.getChannelData(1):a;
+    const hop=sr/hz, n0=Math.max(0,Math.floor(-pos*hz));
+    const n=Math.min(Math.floor(b.length/hop)-n0,hz*600);
+    if(n<hz)return [];
+    const onset=new Float32Array(n);
+    let last=0,lo=0,oldLo=0,oldHi=0,oldWide=0,max=0;
+    const lp=1-Math.exp(-2*Math.PI*145/sr);
+    for(let i=0;i<n;i++){
+      let l=0,h=0,w=0;
+      const end=Math.floor((n0+i+1)*hop);
+      for(let j=Math.floor((n0+i)*hop);j<end;j++){
+        const s=(a[j]+c[j])*.5;
+        lo+=lp*(s-lo); l+=lo*lo; h+=(s-last)*(s-last);w+=s*s;last=s;
+      }
+      l=Math.sqrt(l/hop);h=Math.sqrt(h/hop)*sr/12000;w=Math.sqrt(w/hop);
+      const f=1.5*Math.max(0,h-oldHi)+Math.max(0,w-oldWide)+.4*Math.max(0,l-oldLo);
+      onset[i]=f;max=Math.max(f,max);
+      oldLo=Math.max(l,.76*oldLo);oldHi=Math.max(h,.76*oldHi);oldWide=Math.max(w,.76*oldWide);
+    }
+    if(max<.0002)return [];
+    const peaks=[];
+    let sum=0;
+    for(let i=0;i<n;i++){
+      const v=onset[i],base=sum/24;
+      sum+=v-(i>=24?onset[i-24]:0);
+      if(v<max*.018 || v<base*1.65)continue;
+      let top=true;
+      for(let j=Math.max(0,i-6); j<Math.min(n,i+7);j++)if(onset[j]>v){top=false;break}
+      if(!top)continue;
+      let k=i;
+      while(k>0&&k>i-3&&onset[k-1]>.10*v)k--;
+      const t=pos+(n0+k+.5)/hz;
+      if(t>=0)peaks.push([t,Math.sqrt(v/max)]);
+    }
+    return peaks;
+  }
+  function estimate(tracks){
+    const pool=Array.from(tracks||[]).filter(t=>t&&t.buffer?.length&&t.buffer.numberOfChannels&&t.buffer.sampleRate>=4000);
+    if(!pool.length)return null;
+    const role=t=>/drum|percu|rhythm|schlagzeug|kick/i.test(t.name)?3:/bass|bässe/i.test(t.name)?1:/vocal|vox|gesang/i.test(t.name)?0:2;
+    pool.sort((a,b)=>role(b)-role(a));
+    const events=[];
+    let first=Infinity;
+    for(const t of pool.slice(0,4)){
+      const pp=transients(t);if(!pp.length)continue;
+      const weight=role(t)===3 ? 1 : (role(pool[0])===3 ? .24 : 1)*(role(t)===1 ? .54 : role(t)===2 ? .62 : .18);
+      for(const [x,w] of pp){
+        if(w>.235)first=Math.min(first,x);
+        events.push([x,w*weight]);
+      }
+    }
+    if(events.length<12||!isFinite(first))return null;
+    events.sort((a,b)=>a[0]-b[0]);
+    const e=events.filter(([x])=>x>=first-.04&&x<first+240);
+    const span=e.length?e[e.length-1][0]-first:0;
+    if(e.length<12||span<6)return null;
+    // Sparse inter-onset autocorrelation, with a triangular 20 ms tolerance.
+    const bins=new Float32Array(Math.ceil(8*hz)+10), sm=new Float32Array(bins.length);
+    for(let i=0;i<e.length;i++){
+      for(let j=i+1;j<e.length;j++){
+        const lag=Math.round((e[j][0]-e[i][0])*hz);
+        if(lag>=bins.length)break;
+        bins[lag]+=e[i][1]*e[j][1];
+      }
+    }
+    for(let i=4;i<bins.length-4;i++)for(let j=-4;j<=4;j++)sm[i]+=bins[i+j]*(5-Math.abs(j));
+    const sample=x=>{const i=Math.floor(x);return sm[i]+(x-i)*(sm[i+1]-sm[i])};
+    const candidates=[];
+    for(let n=650;n<=1700;n++){
+      const p=600*hz/n;
+      const ac=.18*sample(p/2)+.9*sample(p)+sample(2*p)+.33*sample(3*p)+.9*sample(4*p)+.52*sample(8*p);
+      const prior=1-.05*Math.abs(Math.log2(n/1050));
+      candidates.push({bpm:n/10,score:ac*prior});
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    let bpm=candidates[0].bpm, p=60/bpm;
+    if(!candidates[0].score)return null;
+    const clarity=candidates[0].score/Math.max(1e-10,candidates[candidates.length>>1].score);
+    if(clarity<1.17)return null;
+    // Fold onsets around each beat, then fit a straight line to nearby events.
+    const fold=per=>{
+      const phase=new Float64Array(200);
+      for(const [x,w] of e){
+        const bin=Math.round((x-first)/per*200);
+        for(let j=-7;j<=7;j++)phase[(bin+j+200)%200]+=w*(1-Math.abs(j)/8);
+      }
+      let best=0;
+      for(let i=1;i<200;i++)if(phase[i]>phase[best])best=i;
+      return first+(best>100?best-200:best)*per/200;
+    };
+    let origin=fold(p);
+    for(let step=0;step<4;step++){
+      let sw=0,sx=0,sy=0,sxy=0,sxx=0;
+      const margin=step===0?.080:step===1?.045:.025;
+      for(const [t,a] of e){
+        const i=Math.round((t-origin)/p), residual=t-origin-p*i;
+        const w=a*Math.max(0,1-Math.abs(residual)/margin);
+        sw+=w;sx+=w*i;sy+=w*t;sxy+=w*i*t;sxx+=w*i*i;
+      }
+      const div=sw*sxx-sx*sx;
+      if(div<.001)return null;
+      const slope=(sw*sxy-sx*sy)/div;
+      if(Math.abs(slope-p)>.009)return null;
+      p=slope;origin=(sy-p*sx)/sw;
+    }
+    bpm=60/p;
+    if(Math.abs(bpm-Math.round(bpm))*span/bpm<.019)bpm=Math.round(bpm);
+    bpm=Math.round(bpm*100)/100;
+    p=60/bpm;
+    if(Math.abs(origin-first)>.20*p)origin=fold(p);
+    let near=0,total=0;
+    const occ=new Set();
+    for(const [t,w] of e){
+      const j=Math.round((t-origin)/p);
+      if(Math.abs(t-origin-j*p)<.030){near+=w;occ.add(j)}
+      total+=w;
+    }
+    const alignment=near/total,density=occ.size/(1+span/p);
+    if(density<.24||alignment<.105||bpm<64.8||bpm>170.2)return null;
+    // A clear first transient is preferable to a later, more intense accent.
+    if(origin<first-.15*p)origin+=p;
+    origin=Math.max(0,Math.round(origin*1000)/1000);
+    return {bpm,origin,reliable:(alignment>.22||clarity>1.8&&alignment>.14)&&density>.58&&span>12};
+  }
+  window.BeatScan=Object.freeze({estimate});
+})();
+
+(() => {
+  'use strict';
+  // Procedural instruments. Only a source and an envelope are needed per voice.
+  const names = Object.freeze({
+    piano: 'Konzertflügel', epiano: 'E-Piano', organ: 'Orgel',
+    strings: 'Warme Streicher', pluck: 'Akustikgitarre'
+  });
+  const sr = 24000, tau = 2 * Math.PI, cache = new Map(), noop = () => {};
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const tail = {piano: .42, epiano: .54, organ: .16, strings: 1.45, pluck: .35};
+
+  // Sample one key per minor third. Separate touch layers capture the hammer
+  // and tine overtones. The playback pitch itself is never rounded.
+  function sample(ctx, preset, root, layer) {
+    const key = preset + ':' + root + ':' + layer;
+    if (cache.has(key)) {
+      const entry = cache.get(key);
+      cache.delete(key);
+      cache.set(key, entry);
+      return entry;
+    }
+    const f = 440 * 2 ** ((root - 69) / 12);
+    const sustained = preset === 'organ' || preset === 'strings';
+    const length = sustained ? 3 : clamp(6.6 * (240 / f) ** .42, 2.4, 9.5);
+    const count = Math.round(length * sr);
+    const buffer = ctx.createBuffer(1, count, sr);
+    const y = buffer.getChannelData(0);
+    const brightness = [.18, .52, .94][layer];
+    let seed = 97531 + root * 61;
+    function noise() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2147483648 - 1;
+    }
+    // A decaying resonator, parameterised by its time to fall by 60 dB.
+    function mode(hz, level, t60 = Infinity, phase = 0) {
+      if (hz < 12 || hz > sr * .41 || Math.abs(level) < .001) return;
+      const w = tau * hz / sr, r = Math.exp(-6.907755 / (t60 * sr));
+      const a = 2 * r * Math.cos(w), b = r * r;
+      let u = level * Math.sin(phase - w) / r, v = level * Math.sin(phase);
+      const n = Math.min(count, Math.ceil(t60 * sr));
+      for (let i = 0; i < n; i++) {
+        y[i] += v;
+        const next = a * v - b * u;
+        u = v; v = next;
+      }
+    }
+    // Short, filtered contact sounds. Deterministic for repeatable renders.
+    function contact(level, ms) {
+      const n = Math.round(sr * ms * .001);
+      let lo = 0, hi = 0, a = level;
+      const r = Math.exp(-6.9 / n);
+      for (let i = 0; i < n; i++) {
+        hi += .6 * (noise() - hi);
+        lo += .10 * (hi - lo);
+        y[i] += a * (hi - lo);
+        a *= r;
+      }
+    }
+    let attack = .003;
+    if (preset === 'piano') {
+      // Struck strings, a linked second string, short prompt decay, and body.
+      const stiff = clamp(.00016 * (f / 260) ** 1.25, .000075, .0045);
+      const decay = length * .96;
+      const upper = [1, .63, .42, .24, .16, .095, .045, .023, .06, .048, .032, .019, .01, .008];
+      for (let h = 1; h <= upper.length; h++) {
+        const hz = h * f * Math.sqrt(1 + stiff * (h * h - 1));
+        const amp = upper[h - 1] * (h === 1 ? clamp(f / 128, .56, 1)
+          : (.40 + brightness) * Math.exp(-hz / (2400 + 4200 * brightness)));
+        const sustain = decay / (1 + .26 * (h - 1) + .022 * h * h);
+        const phase = noise() * 1.35;
+        mode(hz, amp * .69, sustain, phase);
+        mode(hz * (1 + (h % 2 ? .00097 : -.00079)), amp * .31, sustain * .9, phase + .34);
+        if (h <= 5) mode(hz * .9988, amp * .42, sustain * .19, phase - .43);
+      }
+      mode(113, .034, .16, .8);
+      mode(211, .021, .1);
+      contact(.035 + .14 * brightness, 46);
+      attack = .0037 - brightness * .0024;
+    } else if (preset === 'epiano') {
+      // Warm, almost sinusoidal tine body with a velocity-dependent bell.
+      mode(f, 1, length);
+      mode(f * 1.0012, .22, length * .72, .5);
+      mode(f * 2, .065 + .18 * brightness, length * .58, 1.2);
+      mode(f * 3, .035 + .34 * brightness ** 2, length * .34, -.4);
+      mode(f * 4.007, .17 * brightness, .62);
+      mode(f * 5.94, .36 * brightness, .51);
+      mode(f * 7.12, .047, .19);
+      contact(.032, 30);
+    } else if (preset === 'organ') {
+      // Drawbar ratios and a short percussive third harmonic.
+      const ranks = [[.5,.18],[1,1],[1.5,.095],[2,.48],[3,.26],[4,.11],[5,.06],[6,.04],[8,.025]];
+      for (const [ratio, gain] of ranks) mode(f * ratio, gain, Infinity, noise() * 2);
+      mode(f * 3, .32, .45);
+      contact(.085, 23);
+    } else if (preset === 'strings') {
+      // Three players at slightly different pitches and bow phases.
+      attack = .255;
+      for (let h = 1; h <= 12; h++) {
+        const amp = h ** -.95 * Math.exp(-h * f / 3300);
+        mode(h * f, amp, Infinity, noise() * Math.PI);
+        mode(h * f * 1.0037, amp * .67, Infinity, noise() * Math.PI);
+        mode(h * f * .9959, amp * .60, Infinity, noise() * Math.PI);
+      }
+      mode(f * .5, .15, Infinity, .7);
+    } else {
+      // String plucked close to the bridge, with two body resonances.
+      for (let h = 1; h <= 18; h++) {
+        const amp = Math.sin(.19 * Math.PI * h) * h ** (-1.57 + .44 * brightness);
+        const hz = f * h * (1 + .000012 * (h * h - 1));
+        mode(hz, amp, length * .76 / (1 + .39 * (h - 1)), noise() * .28);
+      }
+      mode(99, .083, .26);
+      mode(194, .043, .17, .7);
+      contact(.09 + .12 * brightness, 52);
+      attack = .00135;
+    }
+
+    const trem = preset === 'epiano' ? .087 : preset === 'organ' ? .063 : 0;
+    const rise = sr * attack, fade = Math.round(sr * .042);
+    let peak = .00001;
+    for (let i = 0; i < count; i++) {
+      if (i < rise) y[i] *= .5 - .5 * Math.cos(Math.PI * i / rise);
+      if (!sustained && i > count - fade) y[i] *= (count - 1 - i) / fade;
+      if (trem) y[i] *= 1 + trem * Math.sin(tau * (preset === 'organ' ? 5.2 : 4.35) * i / sr);
+      peak = Math.max(peak, Math.abs(y[i]));
+    }
+    if (sustained) {
+      // Crossfade into a point after the attack for click-free held notes.
+      const n = Math.round(sr * .25);
+      for (let i = 0; i < n; i++) {
+        const p = i * Math.PI / (2 * (n - 1)), j = count - n + i;
+        y[j] = Math.cos(p) * y[j] + Math.sin(p) * y[sr - n + i];
+        peak = Math.max(peak, Math.abs(y[j]));
+      }
+    }
+    const entry = {buffer, peak, sustained};
+    cache.set(key, entry);
+    if (cache.size > 58) cache.delete(cache.keys().next().value);
+    return entry;
+  }
+
+  function play(ctx, destination, preset, noteMidi, velocity = .75, when = ctx.currentTime, age = 0) {
+    if (!Number.isFinite(+noteMidi) || !(velocity > 0) || ctx.state === 'closed') return noop;
+    if (!Object.hasOwn(names, preset)) preset = 'piano';
+    const midi = clamp(+noteMidi, 0, 127);
+    const v = clamp(+velocity, 0, 1);
+    const root = clamp(Math.round(midi / 3) * 3, 12, 120);
+    const layer = preset === 'organ' || preset === 'strings' ? 1 : v < .46 ? 0 : v < .8 ? 1 : 2;
+    const {buffer, peak, sustained} = sample(ctx, preset, root, layer);
+    const rate = 2 ** ((midi - root) / 12);
+    let offset = Math.max(0, +age || 0) * rate;
+    if (offset >= buffer.duration) {
+      if (!sustained) return noop;
+      offset = 1 + (offset - 1) % (buffer.duration - 1);
+    }
+    const at = Math.max(ctx.currentTime, Number.isFinite(+when) ? +when : ctx.currentTime);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    if (sustained) {
+      source.loop = true;
+      source.loopStart = 1;
+      source.loopEnd = buffer.duration;
+    }
+    source.connect(gain);
+    gain.connect(destination || ctx.destination);
+    const amp = gain.gain;
+    amp.value = 0;
+    const level = .156 * v ** .97 / peak;
+    amp.setTargetAtTime(level, at, age > 0 ? .0017 : .00024);
+    let ended = false, firstRelease = Infinity, stop = Infinity;
+    source.onended = () => {
+      ended = true;
+      source.disconnect();
+      gain.disconnect();
+      source.onended = null;
+    };
+    source.start(at, offset);
+
+    return function release(time = ctx.currentTime, fast = false) {
+      if (ended) return;
+      const t = Math.max(ctx.currentTime, Number.isFinite(+time) ? +time : ctx.currentTime);
+      const seconds = fast ? .025 : tail[preset];
+      if (t >= firstRelease && t + seconds >= stop) return;
+      firstRelease = Math.min(t, firstRelease);
+      amp.cancelScheduledValues(t);
+      amp.setTargetAtTime(0, t, seconds / 8);
+      stop = t <= at ? t : t + seconds;
+      source.stop(stop);
+    };
+  }
+  window.Timbres = Object.freeze({names, play});
+})();
+
+/* ACORDER · export recorded performances at their original timing, relative to beat one. */
+(() => {
+  'use strict';
+  const PPQ = 960, BAR = 4 * PPQ, MAX_DELTA = 0x0fffffff;
+  const programs = new Map(Object.entries({
+    piano:0, grand:0, acousticpiano:0, klavier:0, ep:4, epiano:4, electricpiano:4, rhodes:4,
+    organ:16, orgel:16, pluck:24, guitar:24, gitarre:24, bass:32, strings:48, streicher:48,
+    sax:65, altosax:65, clarinet:71, klarinette:71, flute:73, recorder:74, pad:89
+  }));
+  function timing(bpm, origin) {
+    if (typeof bpm === 'string') bpm = Number(bpm);
+    const us = Math.round(60000000 / bpm);
+    if (!Number.isFinite(bpm) || !(us >= 1 && us <= 0xffffff)) throw Error('Ungültiges MIDI-Tempo.');
+    if (!Number.isFinite(origin)) throw Error('Ungültiger Startzeitpunkt für Takt 1.');
+    return {us, origin, tick: t => Math.max(0, Math.round((t-origin)*bpm*PPQ/60))};
+  }
+  function program(id) {
+    if (typeof id === 'string') {
+      const key = id.toLowerCase().replace(/[\s_-]/g, '');
+      id = /^\d+$/.test(id.trim()) ? Number(id) : programs.get(key);
+    }
+    return Number.isInteger(id) && id>=0 && id<=127 ? id : null;
+  }
+
+  // Write into one growing buffer so long clips do not hit argument or stack limits.
+  function writer(type, tracks) {
+    let buf = new Uint8Array(1024), size = 0, last = 0, begin = 0;
+    function put(...bytes) {
+      if (size+bytes.length > buf.length) {
+        const bigger = new Uint8Array(buf.length*2);
+        bigger.set(buf); buf = bigger;
+      }
+      buf.set(bytes,size); size += bytes.length;
+    }
+    function vlq(n) {
+      if (n >= 0x200000) put(128|(n>>>21));
+      if (n >= 0x4000) put(128|((n>>>14)&127));
+      if (n >= 0x80) put(128|((n>>>7)&127));
+      put(n&127);
+    }
+    function event(tick,...bytes) {
+      const d = tick-last;
+      if (!Number.isSafeInteger(d) || d < 0 || d > MAX_DELTA) throw Error('Ungültiger oder zu großer MIDI-Zeitabstand.');
+      vlq(d); put(...bytes); last=tick;
+    }
+    function start(name, tempo, index, preset) {
+      put(77,84,114,107,0,0,0,0);
+      begin = size; last = 0;
+      const title = new TextEncoder().encode(Array.from(name).slice(0,96).join(''));
+      put(0,255,3); vlq(title.length); put(...title);
+      if (tempo) put(0,255,81,3,tempo>>>16,tempo>>>8,tempo,0,255,88,4,4,2,24,8);
+      // Reserve channel 10 for percussion. A further port allows more than 15 melodic tracks.
+      const port = Math.floor(index/15), slot = index%15, channel = slot>=9 ? slot+1 : slot;
+      if (port) put(0,255,33,1,port);
+      const gm = program(preset);
+      if (gm !== null) put(0,192|channel,gm);
+      return channel;
+    }
+    function end(at=last) {
+      event(at,255,47,0);
+      new DataView(buf.buffer).setUint32(begin-4, size-begin);
+    }
+    put(77,84,104,100,0,0,0,6,0,type,tracks>>>8,tracks,PPQ>>>8,PPQ);
+    return {start,event,end,file:()=>buf.slice(0,size)};
+  }
+  function prepare(notes, time) {
+    if (!Array.isArray(notes)) throw Error('Ungültige MIDI-Einspielung.');
+    const ordered = [];
+    for (const n of notes) {
+      if (!n || !Number.isInteger(n.note) || n.note<0 || n.note>127 ||
+          !Number.isInteger(n.velocity) || n.velocity<1 || n.velocity>127 ||
+          !Number.isFinite(n.start) || !Number.isFinite(n.end) || n.end <= n.start)
+        throw Error('MIDI-Note, Anschlagstärke oder Notendauer ist ungültig.');
+      const off = time.tick(n.end), on = time.tick(n.start);
+      if (n.end <= time.origin) continue;
+      if (!Number.isSafeInteger(off) || !Number.isSafeInteger(on)) throw Error('Ungültiger MIDI-Zeitpunkt.');
+      ordered.push({on,off:Math.max(on+1,off),note:n.note,velocity:n.velocity});
+    }
+    ordered.sort((a,b)=>a.on-b.on || a.note-b.note);
+    const events=[], held=[];
+    for (const n of ordered) {
+      const old = held[n.note];
+      if (old && old.on===n.on) {
+        // Indistinguishable attacks share one voice and the longer release.
+        old.velocity=Math.max(old.velocity,n.velocity);
+        old.off=Math.max(old.off,n.off);
+        continue;
+      }
+      // A sustained old release must not cut off the same key's next attack.
+      if (old && old.off>n.on) old.off=n.on;
+      held[n.note]=n;
+      events.push({n,on:true},{n,on:false});
+    }
+    for (const e of events) e.tick=e.on?e.n.on:e.n.off;
+    events.sort((a,b)=>a.tick-b.tick || a.on-b.on || a.n.note-b.n.note);
+    return events;
+  }
+  function writeTake(out, events, index, name, preset, tempo, endTick) {
+    const title = typeof name==='string' && name.trim() ? name.trim() : 'Take '+Math.max(1,index);
+    const ch = out.start(title,tempo,index,preset);
+    for (const {n,tick,on} of events)
+      out.event(tick,(on?144:128)|ch,n.note,on?n.velocity:0);
+    out.end(endTick);
+  }
+  function midi(notes,bpm,origin=0,name,preset) {
+    const t = timing(bpm,origin), events=prepare(notes,t);
+    if (!events.length) throw Error('Keine MIDI-Noten ab Takt 1. Bitte Taktbeginn oder Einspielung prüfen.');
+    const out=writer(0,1);
+    writeTake(out,events,0,name,preset,t.us);
+    return out.file();
+  }
+  function clip(take,bpm,from,to) {
+    const t=timing(bpm,from), end=t.tick(to);
+    if(!Number.isSafeInteger(end)||end<=0)throw Error('Ungültiger Loop.');
+    const ns=take.notes.filter(n=>n.end>from&&t.tick(n.start)<end)
+      .map(n=>({...n,start:Math.max(n.start,from),end:Math.min(n.end,to)}));
+    const events=prepare(ns,t);
+    if(!events.length)throw Error('Diese Spur enthält im Loop keine Noten.');
+    const out=writer(0,1);
+    writeTake(out,events,0,take.name,take.preset,t.us,end);
+    return out.file();
+  }
+  function combined(takes,bars,bpm,origin=0) {
+    if (!Array.isArray(takes) || !takes.length) throw Error('Bitte zuerst eine MIDI-Spur einspielen.');
+    if (takes.length>1919) throw Error('Zu viele MIDI-Spuren.');
+    if (!Array.isArray(bars) || !bars.length || bars.length>50000) throw Error('Ungültige Anzahl von Takten.');
+    if (typeof window.Harmony?.bar!=='function') throw Error('Akkordmodul fehlt.');
+    const t=timing(bpm,origin), parts=[];
+    let length=bars.length*BAR;
+    for (const take of takes) {
+      const events=prepare(take?.notes,t);
+      if (!events.length) continue;
+      length=Math.max(length,events[events.length-1].tick);
+      parts.push({take,events});
+    }
+    if (!parts.length) throw Error('Keine MIDI-Noten ab Takt 1. Bitte Taktbeginn oder Einspielung prüfen.');
+    const out=writer(1,parts.length+2);
+    out.start('Tempo',t.us,0); out.end(length);
+    out.start('Akkorde',null,0,0);
+    for (let i=0;i<bars.length;i++) {
+      const chords=window.Harmony.bar(bars[i]);
+      if (!chords) throw Error('Ungültige Akkorde in Takt '+(i+1)+'.');
+      for (let j=0;j<chords.length;j++) {
+        const span=BAR/chords.length, start=i*BAR+j*span, notes=chords[j].notes;
+        notes.forEach((n,k)=>out.event(start,144,n,k===0?73:82));
+        notes.forEach(n=>out.event(start+span,128,n,0));
+      }
+    }
+    out.end(bars.length*BAR);
+    parts.forEach(({take,events},i)=>writeTake(out,events,i+1,take.name,take.preset));
+    return out.file();
+  }
+  window.TakeFile=Object.freeze({midi,combined,clip});
+})();
+
 (() => {
   'use strict';
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -204,20 +898,11 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (!this._running) return this._at;
       const t = this._at + Math.max(0, this.ctx.currentTime - this._when);
       const {start, end, enabled} = this.loop;
+      if(this._limit!=null)return Math.min(t,this._limit);
       if (enabled && t >= end) return start + (t - end) % (end - start);
       return Math.min(t, this.duration);
     }
-    async addFile(file) {
-      const epoch = this._epoch, ctx = this.ctx;
-      let buffer;
-      try {
-        buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-      } catch {
-        throw new Error('„' + file.name + '“ lässt sich nicht als Audio öffnen. Bitte eine einzelne WAV- oder MP3-Datei wählen und ZIP-Archive vorher entpacken.');
-      }
-      if (epoch !== this._epoch) throw new Error('Import nach Projektwechsel abgebrochen.');
-      return this.addBuffer(buffer, file.name);
-    }
+
     addBuffer(buffer, name = 'Audio') {
       if (!buffer || !(buffer.duration > 0) || !buffer.getChannelData) throw new Error('Die Audiospur ist leer oder ungültig.');
       const t = {id: ++this._id, name: String(name), buffer, duration: buffer.duration,
@@ -294,7 +979,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (old.enabled !== loop.enabled || (loop.enabled && (old.start !== loop.start || old.end !== loop.end || this.time !== now))) this.seek(now);
       return loop;
     }
-    async play() {
+    async play(lead=0,limit=null) {
       if (this.playing) return;
       if (!this.duration) throw new Error('Bitte zuerst eine Audiospur laden.');
       const intent = ++this._intent;
@@ -303,7 +988,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (intent !== this._intent) return;
       if (ctx.state !== 'running') throw new Error('Der Browser hat die Wiedergabe blockiert. Bitte erneut auf Play klicken.');
       if (this._at >= this.duration) this._at = this.loop.enabled ? this.loop.start : 0;
-      this._start();
+      this._start(lead,limit);
     }
     pause() {
       this._intent++;
@@ -362,12 +1047,14 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
         source.start(when, a - t.offset, b - a);
       }
     }
-    _start() {
+    _start(lead=0,limit=null) {
       const ctx = this.ctx;
-      const {start, end, enabled} = this.loop;
-      const stopAt = enabled ? end : this.duration;
+      const {start,end}=this.loop;
+      this._limit=limit;
+      const enabled=this.loop.enabled && limit==null;
+      const stopAt=limit??(enabled?end:this.duration);
       this._running = true;
-      this._when = ctx.currentTime + .012;
+      this._when = ctx.currentTime + .018 + lead;
       const firstEnd = this._when + stopAt - this._at;
       const partial = [];
       for (const t of this.tracks) {
@@ -385,7 +1072,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
           if (this._end !== done) return;
           done.disconnect();
           this._end = null;
-          this._at = this.duration;
+          this._at = stopAt;
           this._stop();
           if (typeof this.onended === 'function') this.onended();
         };
@@ -794,20 +1481,21 @@ function render(){
   while(bars.length<count())bars.push('');
   $('bpm').value=bpm;$('origin').value=+origin.toFixed(3);
   $('tag').textContent=demo?'Hörwerkstatt   /   Eigene Demo':'Hörwerkstatt   /   Audio-Projekt';
-  $('summary').textContent=audio.tracks.length+' Spuren   ·   '+count()+' Takte   ·   4/4   ·   '+(demo?'R&B  /  Neo-Soul':'Tempo und ersten Taktschlag prüfen');
+  $('summary').textContent=audio.tracks.length+' Spuren   ·   '+count()+' Takte   ·   4/4   ·   '+(gridInfo||(demo?'R&B  /  Neo-Soul':'Tempo und ersten Taktschlag prüfen'));
   $('end').textContent='/ '+fmt(audio.duration);
   $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · Für Akkorde zuerst Bass und Other gemeinsam solo hören.';
-  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread"><div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><button class="ghost opts" title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
+  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread"><div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
   for(const t of audio.tracks){
     const tr=$('tr'+t.id);
     for(const k of ['mute','solo'])tr.querySelector('.'+k).onclick=()=>{audio.setTrack(t.id,{[k]:!t[k]});mix();changed()};
     tr.querySelector('input').oninput=e=>{audio.setTrack(t.id,{volume:+e.target.value});mix();changed()};
     tr.querySelector('.opts').onclick=()=>trackPanel(t);
+    if(t.take)tr.querySelector('.midfile').onclick=()=>exportPart(takeData(t));
   }
   mix();draw();grid();editor();updateLoop();tick()
 }
 function mix(){
-  if(Object.keys(draft).length){draft={};grid();$('entry').value=bars[selected]||'';showChord()}
+  if(!rec&&!processing&&Object.keys(draft).length){draft={};grid();$('entry').value=bars[selected]||'';showChord()}
   for(const t of audio.tracks){
     const tr=$('tr'+t.id); tr.classList.toggle('off',!heard(t));
     for(const k of ['mute','solo']){
@@ -817,10 +1505,17 @@ function mix(){
   resetGuess()
 }
 function trackPanel(t){
-  dialog('Spur bearbeiten','<div class="stack mt"><label>Name<input id="rename" maxlength="160" value="'+esc(t.name)+'"></label><label>Versatz ab Dateianfang in Sekunden<input id="offset" type="number" step=".001" value="'+t.offset+'"></label><small>Positiv verzögert den Einsatz. Negative Werte kürzen den Anfang.</small><div class="spread wrap"><button id="del" '+(audio.tracks.length<2?'disabled':'')+'>Spur entfernen</button><button id="apply" class="primary">Übernehmen</button></div></div>');
-  $('apply').onclick=()=>{
+  dialog('Spur bearbeiten','<div class="stack mt"><label>Name<input id="rename" maxlength="160" value="'+esc(t.name)+'"></label>'+(t.take?'<label>Instrument für diese Aufnahme<select id="trackpreset">'+presetOptions(t.take.preset)+'</select></label><small>'+t.take.notes.length+' Noten · .mid exportiert diese Spur mit ihrem Versatz.</small>':'')+'<label>Versatz ab Dateianfang in Sekunden<input id="offset" type="number" step=".001" value="'+t.offset+'"></label><small>Positiv verzögert den Einsatz. Negative Werte kürzen den Anfang.</small><div class="spread wrap"><button id="del" '+(audio.tracks.length<2?'disabled':'')+'>Spur entfernen</button><button id="apply" class="primary">Übernehmen</button></div></div>');
+  $('apply').onclick=async()=>{
     const offset=+$('offset').value;
     if(!Number.isFinite(offset)||offset<=-t.duration||offset>1800){$('offset').focus();return}
+    if(t.take&&$('trackpreset').value!==t.take.preset){
+     const part={...t.take,preset:$('trackpreset').value};
+     $('apply').disabled=true;$('del').disabled=true;$('close').hidden=true;busy=true;audio.pause();tick();
+     try{const buffer=await renderTake(part);t.take=part;t.buffer=buffer}
+     catch(e){busy=false;$('close').hidden=false;issue(e);return}
+     busy=false;$('close').hidden=false
+    }
     audio.setTrack(t.id,{name:$('rename').value.trim()||t.name,offset});$('modal').close();changed();resizeGrid()
   };
   $('del').onclick=()=>{if(confirm('Diese Spur aus dem Projekt entfernen?')){audio.remove(t.id);$('modal').close();changed();resizeGrid()}}
@@ -847,7 +1542,7 @@ function draw(){
  }
  canvas(ruler,(ctx,w,h)=>lines(ctx,w,h,true));
  audio.tracks.forEach((t,i)=>canvas($('tr'+t.id).querySelector('canvas'),(ctx,w,h)=>{
-   lines(ctx,w,h,false);const p=t.peaks,m=Math.max(...p,.008);
+   lines(ctx,w,h,false);if(t.take){drawNotes(t,ctx,w,h,dur);return}const p=t.peaks,m=Math.max(...p,.008);
    ctx.fillStyle=colors[i%6];ctx.globalAlpha=.88;
    for(let x=0;x<w;x+=2){
     let a=(x/w*dur-t.offset)/t.duration*p.length,b=((x+2)/w*dur-t.offset)/t.duration*p.length;
@@ -871,19 +1566,19 @@ function tick(){
  const i=at();
  if(oldbar!==i){oldbar=i;$('pos').textContent=i<0?'Vorlauf':i>=count()?'Ende':'Takt '+pad(i+1);document.querySelectorAll('.bar').forEach(b=>b.classList.toggle('current',+b.dataset.n===i))}
 }
-function frame(){if(audio.playing)tick();requestAnimationFrame(frame)}
-audio.onended=tick;
+function frame(){if(audio.playing)tick();if(rec)indicator();requestAnimationFrame(frame)}
+audio.onended=()=>rec?endRecording():tick();
 $('play').onclick=async()=>{try{if(audio.playing)audio.pause();else await audio.play();tick()}catch(e){say(e.message)}};
-$('stop').onclick=()=>{audio.pause();audio.seek(loop?start(selected):0);tick()};
+$('stop').onclick=()=>{if(rec)return endRecording();audio.pause();audio.seek(loop?start(selected):0);tick()};
 function updateLoop(){
  const v=audio.setLoop(start(selected),start(selected+ +$('looplen').value),loop);loop=v.enabled;
  $('loop').classList.toggle('on',loop);$('loop').setAttribute('aria-pressed',String(loop));tick()
 }
-$('loop').onclick=()=>{loop=!loop;updateLoop();if(loop)audio.seek(start(selected));tick()};
-$('looplen').onchange=()=>{loop=true;updateLoop()};
+$('loop').onclick=()=>{changed();loop=!loop;updateLoop();if(loop)audio.seek(start(selected));tick()};
+$('looplen').onchange=()=>{changed();loop=true;updateLoop()};
 function setTempo(b,o){
  if(!Number.isFinite(b)||b<30||b>300||o<0||!Number.isFinite(o)||o>audio.duration-.05){say('30–300 BPM und einen gültigen Startpunkt wählen.');$('bpm').value=bpm;$('origin').value=origin;return}
- bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();render()
+ gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();render()
 }
 $('bpm').onchange=()=>setTempo(+$('bpm').value,origin);
 $('origin').onchange=()=>setTempo(bpm,+$('origin').value);
@@ -896,9 +1591,10 @@ $('tap').onclick=()=>{
  else say('Noch '+(4-taps.length)+' Viertel mitklopfen …')
 };
 $('timeline').onpointerdown=e=>{
+ if(rec||processing||busy)return;
  if(!e.target.closest('.wave')&&e.target!==$('rulercanvas'))return;
  const r=$('rulercanvas').getBoundingClientRect(),t=clamp((e.clientX-r.left)/r.width,0,1)*audio.duration;
- if(loop&&(t<audio.loop.start||t>=audio.loop.end)){loop=false;updateLoop()}
+ if(loop&&(t<audio.loop.start||t>=audio.loop.end)){changed();loop=false;updateLoop()}
  audio.seek(t);tick()
 };
 $('batch').onclick=()=>{
@@ -927,7 +1623,7 @@ function grid(){
   return '<button data-n="'+i+'" class="bar '+(i===selected?'selected ':'')+(s?'':draft[i]?'unknown hyp':'unknown')+'"><small>'+pad(i+1)+'<span>'+(s.includes(' ')?'1 + 3':'')+'</span></small><b>'+esc(s?s.replace(' ','  ·  '):draft[i]||'—')+'</b></button>'
  }).join('');oldbar=-10;tick()
 }
-function choose(i,seek=true){
+function choose(i,seek=true){if(rec||processing||busy)return;
  selected=clamp(i,0,count()-1);grid();editor();updateLoop();
  if(seek)audio.seek(start(selected));tick()
 }
@@ -936,7 +1632,7 @@ $('prev').onclick=()=>choose(Math.floor(selected/8)*8-8);
 $('next').onclick=()=>choose(Math.floor(selected/8)*8+8);
 $('follow').onclick=()=>choose(at(),false);
 $('note').oninput=()=>{notes[Math.floor(selected/8)*8]=$('note').value;changed()};
-$('title').oninput=changed;
+$('title').oninput=changed;$('precount').onchange=changed;
 function editor(){
  $('editor').textContent='Takt '+pad(selected+1);$('entry').value=bars[selected]||draft[selected]||'';resetGuess();showChord()
 }
@@ -963,52 +1659,252 @@ function guesses(){
 }
 $('analyze').onclick=guesses;
 $('guesses').onclick=e=>{if(e.target.tagName==='BUTTON'){$('entry').value=e.target.textContent;showChord();hear()}};
-const active=new Map();
-function sound(n,v=.65,d=0){
- const c=audio.ctx;if(c.state!=='running')c.resume().catch(()=>{});
- const when=c.currentTime+d,f=440*2**((n-69)/12),amp=c.createGain();
- amp.connect(audio.master);amp.gain.setValueAtTime(.0001,when);amp.gain.exponentialRampToValueAtTime(.083*v,when+.009);amp.gain.exponentialRampToValueAtTime(.0001,when+3.9);
- const osc=c.createOscillator();osc.frequency.value=f;osc.type='triangle';osc.connect(amp);osc.start(when);osc.stop(when+4);osc.onended=()=>{amp.disconnect();osc.disconnect()};
- return ()=>{const t=c.currentTime; amp.gain.cancelScheduledValues(t);amp.gain.setTargetAtTime(0,t,.023);osc.stop(t+.12)}
+// The keyboard has its own monitor bus. Notes stay on the unwarped song timeline.
+const active=new Map(), pedals=new Set();
+let midi=null, monitor=null, rec=null, processing=false, preview=[], hearTimer;
+const presetOptions=current=>Object.entries(Timbres.names).map(([k,v])=>'<option value="'+k+'" '+(current===k?'selected':'')+'>'+esc(v)+'</option>').join('');
+$('preset').innerHTML=presetOptions('piano');$('preset').value='piano';
+function level(){
+ const v=+$('level').value;
+ $('pct').textContent=v+' %';
+ if(monitor)monitor.gain.setTargetAtTime(v/100,audio.ctx.currentTime,.009)
 }
-let preview=[],hearTimer;
+$('level').oninput=()=>{level();changed()};
+function sound(n,v=.65,d=0){
+ const c=audio.ctx;
+ if(!monitor){monitor=c.createGain();monitor.gain.value=+$('level').value/100;monitor.connect(audio.master)}
+ if(c.state!=='running')c.resume().catch(()=>{});
+ return Timbres.play(c,monitor,$('preset').value,n,v,c.currentTime+d)
+}
+function endPreview(){
+ clearTimeout(hearTimer);
+ for(const release of preview)release(audio.ctx.currentTime,true);
+ preview=[]
+}
 function hear(){
  const cs=Harmony.bar($('entry').value);if(!cs||!cs.length)return;
- clearTimeout(hearTimer);preview.forEach(stop=>stop());preview=[];
- cs.forEach((c,i)=>c.notes.forEach(n=>preview.push(sound(n,.71,i*1.1))));
+ endPreview();
+ cs.forEach((c,i)=>c.notes.forEach(n=>{const release=sound(n,.68,i*1.1);release(audio.ctx.currentTime+i*1.1+1.02);preview.push(release)}));
  showChord();const s=selected;if(cs.length===2)hearTimer=setTimeout(()=>{if(s===selected)showChord(1)},1100)
 }
 $('hear').onclick=hear;
-function down(n,v){up(n);active.set(n,sound(n,v));$('key'+n)?.classList.add('hit')}
-function up(n){if(active.has(n)){active.get(n)();active.delete(n)}$('key'+n)?.classList.remove('hit')}
+function finishNote(key,fast=false,songTime=recTime()){
+ const a=active.get(key);if(!a)return;
+ a.release(audio.ctx.currentTime,fast);active.delete(key);
+ if(a.hit&&rec)a.hit.end=Math.min(rec.to,Math.max(a.hit.start+.012,songTime));
+ if(![...active.values()].some(t=>t.n===a.n))$('key'+a.n)?.classList.remove('hit')
+}
+function down(n,v,port='screen',atTime=recTime()){
+ const key=port+'-'+n;finishNote(key,false,atTime);
+ let hit=null;
+ if(rec&&rec.ready&&atTime>=rec.from-.09&&atTime<rec.to-.005){
+  const start=Math.max(rec.from,atTime);
+  hit={note:n,velocity:clamp(Math.round(v*127),1,127),start,end:start};rec.notes.push(hit);
+ }
+ active.set(key,{n,release:sound(n,v),port,hit});
+ $('key'+n)?.classList.add('hit');$('lastnote').textContent=Harmony.note(n)+(Math.floor(n/12)-1)
+}
+function up(n,port='screen',atTime=recTime()){
+ const key=port+'-'+n;
+ if(pedals.has(port)&&active.has(key))active.get(key).held=true;else finishNote(key,false,atTime)
+}
+function panic(){
+ pedals.clear();[...active.keys()].forEach(key=>finishNote(key,true));endPreview();$('lastnote').textContent='–'
+}
+$('panic').onclick=panic;
+$('preset').onchange=()=>{panic();changed();const release=sound(64,.65);release(audio.ctx.currentTime+.52)};
+// Native MIDI timestamps include the time spent waiting for the UI thread.
+function heardAt(e){
+ const ctx=audio.ctx;
+ if(!rec?.ready||!Number.isFinite(e.timeStamp))return recTime();
+ const stamp=ctx.getOutputTimestamp?.();
+ if(!stamp||!stamp.performanceTime||!stamp.contextTime)return recTime();
+ const when=stamp.contextTime+(e.timeStamp-stamp.performanceTime)/1000;
+ if(!Number.isFinite(when)||when>ctx.currentTime+.02||when<ctx.currentTime-.75)return recTime();
+ return rec.from+(when-rec.when)
+}
+function inputMessage(e,id){
+ const [status,n,v]=e.data,ch=status&15,port=id+'/'+ch,cmd=status&240;
+ if(cmd!==144&&cmd!==128&&cmd!==176)return;
+ const when=heardAt(e);
+ if(cmd===144&&v)down(n,v/127,port,when);
+ else if(cmd===128||cmd===144)up(n,port,when);
+ else if(cmd===176&&n===64){
+  if(v>=64)pedals.add(port);
+  else{pedals.delete(port);for(const [k,t] of active)if(t.port===port&&t.held)finishNote(k,false,when)}
+ }else if(cmd===176&&(n===120||n===123))panic()
+}
+function bindMidi(){
+ const inputs=[...midi.inputs.values()].filter(i=>i.state!=='disconnected');
+ for(const i of inputs)i.onmidimessage=e=>inputMessage(e,i.id);
+ btn('midiin','keys',inputs.length?'MIDI aktiv · '+inputs.length:'MIDI wartet');
+ $('midiin').title=inputs.map(i=>i.name).join(' · ')||'Kein Gerät verbunden';
+ $('midiin').classList.add('on')
+}
+$('midiin').onclick=async()=>{
+ if(midi){
+  for(const i of midi.inputs.values())i.onmidimessage=null;
+  midi.onstatechange=null;midi=null;panic();$('midiin').classList.remove('on');btn('midiin','keys','MIDI-Keyboard');$('midiin').title='Eingänge verbinden';return
+ }
+ try{
+  if(!navigator.requestMIDIAccess)throw Error();
+  await audio.ctx.resume();midi=await navigator.requestMIDIAccess({sysex:false});bindMidi();
+  midi.onstatechange=e=>{if(e.port?.state==='disconnected')panic();if(midi)bindMidi()}
+ }catch{say('MIDI-Zugriff in Edge oder Chrome erlauben. Die Bildschirmklaviatur funktioniert ohne Gerät.')}
+};
+function renderTake(part){
+ const sr=24000;
+ const offline=new OfflineAudioContext(1,Math.max(1,Math.ceil(part.duration*sr)),sr);
+ for(const ev of part.notes){
+  const release=Timbres.play(offline,offline.destination,part.preset,ev.note,ev.velocity/127,ev.start);
+  release(ev.end)
+ }
+ return offline.startRendering()
+}
+function recTime(){return rec&&rec.ready?rec.from+(audio.ctx.currentTime-rec.when):-Infinity}
+function indicator(){
+ if(!rec)return;
+ const t=recTime();
+ $('recmsg').textContent=!rec.ready?'Bereit …':t<rec.from?'Vorzähler  '+Math.min(4,Math.ceil((rec.from-t)*bpm/60)):'Aufnahme  ·  '+rec.notes.length+' Noten';
+}
+function lock(on){
+ document.body.classList.toggle('recording',on);
+ for(const id of ['preset','midiin','precount','open','save','help','load','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
+  const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
+  else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
+ }
+ for(const el of document.querySelectorAll('.bar,.opts,.midfile,#guesses button'))el.disabled=on;
+ $('recbtn').textContent=on?'■ Beenden':'Aufnehmen';
+ $('recbtn').setAttribute('aria-pressed',String(on))
+}
+function clicks(r,num){
+ const ctx=audio.ctx;
+ for(let i=0;i<num;i++){
+  const t=r.when-(num-i)*60/bpm;
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.frequency.value=i===0?1040:700;gain.gain.setValueAtTime(.08,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.08);
+  osc.connect(gain);gain.connect(audio.master);osc.start(t);osc.stop(t+.085);osc.onended=()=>{osc.disconnect();gain.disconnect()};
+  r.clicks.push(osc)
+ }
+}
+async function beginRecording(){
+ if(processing||busy||rec)return;
+ if(recovery)return say('Vor der nächsten Aufnahme bitte „MIDI retten“ wählen.');
+ if(audio.duration>9000)return say('Aufnehmen ist in Projekten bis 150 Minuten möglich.');
+ if(audio.tracks.length>=48)return say('Vor der Aufnahme eine Spur entfernen. Maximal 48 Spuren.');
+ if(!audio.duration)return say('Zuerst ein Musikstück laden.');
+ panic();audio.pause();
+ const from=loop?audio.loop.start:Math.max(origin,audio.time>=audio.duration-.05?origin:audio.time);
+ const to=loop?audio.loop.end:audio.duration;
+ if(to-from<.05)return say('Bitte einen früheren Startpunkt wählen.');
+ audio.seek(from);
+ const r=rec={from,to,notes:[],preset:$('preset').value,clicks:[],ready:false};
+ lock(true);indicator();tick();
+ try{
+  const num=$('precount').checked?4:0;
+  await audio.play(num*60/bpm,to);
+  if(rec!==r)return;
+  r.when=audio._when;r.ready=true;clicks(r,num);tick()
+ }catch(err){
+  if(rec===r)await endRecording();
+  say('Aufnahme konnte nicht starten. '+err.message)
+ }
+}
+function takeName(){let i=1;while(audio.tracks.some(t=>t.name.startsWith('MIDI '+pad(i)+' ·')))i++;return 'MIDI '+pad(i)+' · '+Timbres.names[$('preset').value]}
+async function endRecording(){
+ if(!rec)return;
+ const r=rec;
+ panic();for(const osc of r.clicks)try{osc.stop()}catch{}
+ rec=null;processing=true;
+ audio.pause();audio.seek(r.from);tick();
+ $('recbtn').disabled=true;$('recmsg').textContent='Spur wird vorbereitet …';
+ try{
+  r.notes=r.notes.filter(e=>e.end>e.start);
+  if(!r.notes.length){say('Keine Noten aufgenommen. MIDI-Keyboard verbinden oder die Bildschirmtasten spielen.');return}
+  const name=takeName();
+  const part={preset:r.preset,duration:Math.min(audio.duration,r.to,r.notes.reduce((end,n)=>Math.max(end,n.end),0)+1.5),notes:r.notes};
+  let buffer;
+  try{buffer=await renderTake(part)}
+  catch(e){
+   recovery={...part,name,bpm,origin,title:title()};$('rescue').hidden=false;
+   say('Wiedergabe konnte nicht vorbereitet werden. Bitte „MIDI retten“ wählen.');return
+  }
+  const solo=audio.tracks.some(t=>t.solo);
+  const t=audio.addBuffer(buffer,name);t.take=part;
+  audio.setTrack(t.id,{solo,volume: +$('level').value/100||.84});changed();
+  say(name+' · '+part.notes.length+' Noten. ▶ zum Anhören, .mid für den Export.')
+ }finally{
+  lock(false);processing=false;$('recbtn').disabled=false;$('recmsg').textContent='';render()
+ }
+}
+let recovery=null;
+$('rescue').onclick=()=>{
+ if(!recovery)return;
+ try{
+  download(TakeFile.midi(recovery.notes,recovery.bpm,recovery.origin,recovery.name,recovery.preset),'audio/midi','_Aufnahme.mid',recovery.title);
+  recovery=null;$('rescue').hidden=true
+ }catch(e){issue(e)}
+};
+$('recbtn').onclick=()=>rec?endRecording():beginRecording();
+function takeData(t){
+ const delta=t.offset;
+ return {name:t.name,preset:t.take.preset,notes:t.take.notes.filter(n=>n.end+delta>0).map(n=>({...n,start:Math.max(0,n.start+delta),end:n.end+delta}))}
+}
+function exportPart(p){
+ try{download(TakeFile.midi(p.notes,bpm,origin,p.name,p.preset),'audio/midi','_'+safeName(p.name)+'.mid');say('MIDI-Spur ab Takt 1 exportiert. In Live bei '+origin+' s ausrichten.')}
+ catch(e){say(e.message)}
+}
+function drawNotes(t,ctx,w,h,dur){
+ const ns=t.take.notes;let low=127,high=0;
+ for(const n of ns){low=Math.min(low,n.note);high=Math.max(high,n.note)}
+ const height=Math.min(5,(h-12)/(high-low+1));
+ ctx.fillStyle='#ffcb88';ctx.globalAlpha=.95;
+ for(const n of ns){
+  const x=(n.start+t.offset)/dur*w, width=Math.max(2,(n.end-n.start)/dur*w-1);
+  ctx.fillRect(x,h/2+((low+high-1)/2-n.note)*height,width,Math.max(1.5,height-.7))
+ }
+}
+
 function keyboard(){
  let k=0;
  for(let n=53;n<=77;n++){
  const black=[1,3,6,8,10].includes(n%12),el=document.createElement('button');el.className='key'+(black?' black':'');el.dataset.m=n;el.id='key'+n;el.title=Harmony.note(n);el.setAttribute('aria-label',el.title);
  el.style.width=((black?.65:1)*100/15)+'%';el.style.left=((black?k-.325:k)*100/15)+'%';
  if(!black){k++;if(n%12===0)el.textContent='C'}
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);down(n,.95)};el.onlostpointercapture=()=>up(n);el.onclick=e=>{if(!e.detail)sound(n,.95)};$('piano').append(el)
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);down(n,.95)};el.onlostpointercapture=()=>up(n);el.onclick=e=>{if(!e.detail){down(n,.85);setTimeout(()=>up(n),380)}};$('piano').append(el)
  }
 }
-let midi=null;
-$('midiin').onclick=async()=>{
- if(midi){for(const i of midi.inputs.values())i.onmidimessage=null;midi.onstatechange=null;midi=null;Array.from(active.keys()).forEach(up);$('midiin').classList.remove('on');btn('midiin','keys','MIDI-Keyboard');return}
- try{
- if(!navigator.requestMIDIAccess)throw Error();
- await audio.ctx.resume();midi=await navigator.requestMIDIAccess({sysex:false});
- const bind=()=>{let num=0;for(const i of midi.inputs.values()){
- num++;i.onmidimessage=e=>{const [status,n,v]=e.data;if((status&240)===144&&v)down(n,v/127);else if([128,144].includes(status&240))up(n)}
- }btn('midiin','keys',num?'MIDI aktiv · '+num:'MIDI wartet');$('midiin').classList.add('on')};
- bind();midi.onstatechange=bind;say('Zum Mitspielen. Aufnahme bitte in Live starten.')
- }catch{say('MIDI nicht verfügbar. In Edge oder Chrome den MIDI-Zugriff erlauben oder direkt in Live spielen.')}
-};
-function download(data,type,ext){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=title().replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_')+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+
+function download(data,type,ext,base=title()){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=safeName(base)+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
+
 $('mid').onclick=()=>{
- const data=bars.slice(0,count());if(!data.some(Boolean)){say('Zuerst mindestens einen Akkord eintragen.');return}
- try{download(Harmony.midi(data,bpm),'audio/midi','.mid');say('MIDI ab Takt 1 · in Live bei '+origin+' s ausrichten. Offene Takte bleiben still.')}catch(e){say(e.message)}
+ const data=bars.slice(0,count()), takes=audio.tracks.filter(t=>t.take).map(takeData);
+ function harmonyOnly(){
+  if(!data.some(Boolean)){say('Zuerst mindestens einen Akkord eintragen.');return}
+  try{download(Harmony.midi(data,bpm),'audio/midi','.mid');say('Blockakkorde ab Takt 1 · in Live bei '+origin+' s ausrichten.')}
+  catch(e){issue(e)}
+ }
+ if(!takes.length)return harmonyOnly();
+ const a=audio.loop.start,z=audio.loop.end,last=Math.min(count(),selected+ +$('looplen').value);
+ const clips=loop?takes.filter(t=>t.notes.some(n=>n.end>a&&n.start<z)).reverse():[];
+ const choice=clips.length?'<hr><div class="stack"><label>Loop · Takt '+(selected+1)+'–'+last+'<select id="cliptrack">'+clips.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'</select></label><button id="exportclip">Loop als MIDI-Clip</button><small>Nur die gewählte Spur, ab Loopbeginn und mit Pausen bis zum Loopende.</small></div>':'';
+ dialog('MIDI für Live','<p>Ab Takt 1 bei '+origin+' s. Alle Einspielungen werden einzeln übertragen, auch stumme Varianten. Mit „.mid“ in der Spur exportierst du eine einzelne Einspielung.</p><div class="stack mt"><button class="primary" id="multi">Mehrspurig · Akkorde und Einspielungen</button><button id="blocks" '+(data.some(Boolean)?'':'disabled')+'>Nur Akkorde</button></div>'+choice);
+ if(clips.length)$('exportclip').onclick=()=>{
+  const take=clips[+$('cliptrack').value];
+  try{
+   download(TakeFile.clip(take,bpm,a,z),'audio/midi','_'+safeName(take.name)+'_Loop_'+(selected+1)+'-'+last+'.mid');
+   $('modal').close()
+  }catch(e){issue(e)}
+ };
+ $('blocks').onclick=()=>{$('modal').close();harmonyOnly()};
+ $('multi').onclick=()=>{
+  try{download(TakeFile.combined(takes,data,bpm,origin),'audio/midi','_Live.mid');$('modal').close()}
+  catch(e){issue(e)}
+ }
 };
+
 $('bb').onclick=()=>{
  const data=bars.slice(0,count());
  const from=selected+1,to=Math.max(from,Math.min(count(),from+ +$('looplen').value-1));
@@ -1040,14 +1936,11 @@ $('print').onclick=()=>{
  $('paper').innerHTML='<h1>'+esc(title())+'</h1><p>'+bpm+' BPM · 4/4 · Takt 1 bei '+origin+' s · B = H, Bb = B · — offen</p>'+pages;
  print()
 };
-function save(){
- const tracks=audio.tracks.map(({name,offset,volume,mute,solo,source,demoId})=>({name,offset,volume,mute,solo,source,demoId}));
- download(JSON.stringify({format:'acorder-workshop-1',title:title(),bpm,origin,bars,notes,tracks,selected},null,2),'application/json','.acorder.json');dirty=false;say('Projektdatei erstellt. Original-Audio separat aufbewahren und beim Öffnen neu auswählen.')
-}
-$('save').onclick=save;
 const replace=()=>!dirty||confirm('Projekt wechseln? Ungesicherte Änderungen gehen verloren.');
+const safeName=s=>s.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_').trim().slice(0,125)||'ACORDER';
+let pending=null, action='load', gridInfo='';
 function newProject(name,tempo=84,first=0,chords=[],ideas={},sel=0){
- audio.clear();bpm=tempo;origin=first;bars=chords;notes=ideas;selected=sel;loop=false;dirty=false;demo=false;taps=[];$('title').value=name;$('looplen').value='4'
+ panic();audio.clear();bpm=tempo;origin=first;bars=chords;notes=ideas;selected=sel;loop=false;dirty=false;demo=false;taps=[];draft={};gridInfo='';$('title').value=name;$('looplen').value='4'
 }
 function startDemo(){
  const files=makeDemo();
@@ -1055,71 +1948,191 @@ function startDemo(){
  demo=true;files.forEach(({name,buffer},i)=>{const t=audio.addBuffer(buffer,name);t.demoId=i});render()
 }
 $('demo').onclick=()=>{if(replace())startDemo()};
-let action='load',pending=null;
+function work(title){
+ busy=true;audio.pause();tick();dialog(title,'<p id="reading" role="status">Bitte kurz warten …</p>');$('close').hidden=true
+}
+function done(){busy=false;$('close').hidden=false;$('modal').close()}
+function issue(e){dialog('Bitte prüfen','<p>'+esc(e.message||e)+'</p>')}
+$('modal').oncancel=e=>{if(busy)e.preventDefault()};
+function serialize(portable){
+ const archive=[], tracks=audio.tracks.map((t,i)=>{
+  const {name,offset,volume,mute,solo,source,demoId,take}=t;
+  const item={name,offset,volume,mute,solo,source,demoId,take};
+  if(portable&&source){
+   if(!t.file)throw Error('Die Originaldatei „'+source+'“ fehlt. Bitte zuerst als JSON sichern.');
+   item.path='audio/'+pad(i+1)+'-'+source.replace(/[\\/:\x00-\x1f]/g,'_');
+   archive.push({name:item.path,blob:t.file})
+  }
+  return item
+ });
+ const p={format:'acorder-workshop-2',title:title(),bpm,origin,tracks,selected,bars,notes,
+  loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
+ return {p,archive}
+}
+async function saveProject(portable){
+ if(busy||rec||processing)return;
+ try{
+  const {p,archive}=serialize(portable);
+  if(!portable){
+   const names=p.tracks.map(t=>t.source).filter(Boolean);
+   if(names.length!==new Set(names).size)throw Error('Doppelte Dateinamen lassen sich nur im Komplettprojekt sicher zuordnen. Bitte als .acorder sichern.')
+  }
+  checkProject(p);
+  const blob=new Blob([JSON.stringify(p)],{type:'application/json'});
+  if(blob.size>16*1024*1024)throw Error('Projektbeschreibung zu groß. Bitte einzelne MIDI-Spuren separat exportieren.');
+  if(portable){
+   work('Projekt mit Audio und MIDI sichern');
+   $('reading').textContent='Originaldateien und MIDI-Noten werden lokal verpackt …';
+   const packed=await Archive.pack([{name:'project.json',blob},...archive]);
+   download(packed,'application/octet-stream','.acorder');
+   done()
+  }else{
+   download(blob,'application/json','.acorder.json');$('modal').close()
+  }
+  dirty=false;say(portable?'Komplettprojekt mit Audio und MIDI zum Download bereit.':'JSON enthält MIDI-Noten. Audiodateien separat aufheben.')
+ }catch(e){if(busy)done();issue(e)}
+}
+$('save').onclick=()=>{
+ dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Audio, MIDI-Einspielungen, Akkorde, Notizen und Einstellungen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
+ $('allin').onclick=()=>saveProject(true);$('lite').onclick=()=>saveProject(false)
+};
+function checkProject(p){
+ function invalid(){throw Error('Ungültiges oder inkompatibles ACORDER-Projekt.')}
+ if(!p||!['acorder-workshop-1','acorder-workshop-2'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
+ let total=0;
+ for(const t of p.tracks){
+  if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>7200||!Number.isFinite(t.volume))invalid();
+  if(Number(t.take!=null)+Number(t.demoId!=null)+Number(t.source!=null)!==1)invalid();
+  if(t.source!=null&&(typeof t.source!=='string'||!t.source))invalid();
+  if(t.demoId!=null&&![0,1,2,3].includes(t.demoId))invalid();
+  if(t.take!=null){
+   const a=t.take;
+   if(typeof a.preset!=='string'||!Object.hasOwn(Timbres.names,a.preset)||!Number.isFinite(a.duration)||a.duration<=0||a.duration>9000||!Array.isArray(a.notes)||!a.notes.length||(total+=a.notes.length)>120000)invalid();
+   for(const n of a.notes)if(!n||!Number.isInteger(n.note)||n.note<0||n.note>127||!Number.isInteger(n.velocity)||n.velocity<1||n.velocity>127||!Number.isFinite(n.start)||!Number.isFinite(n.end)||n.start<0||n.end<=n.start||n.end>a.duration+.001)invalid()
+  }
+ }
+ return p
+}
+async function readManifest(f){
+ if(f.size>16*1024*1024)throw Error('Projektbeschreibung zu groß.');
+ let p;try{p=JSON.parse(await f.text())}catch{throw Error('Projektdatei ist kein lesbares JSON.')}
+ return checkProject(p)
+}
 function pick(mode){if(busy)return;action=mode;$('files').value='';$('files').click()}
 $('load').onclick=()=>{if(replace())pick('load')};
 $('add').onclick=()=>pick('add');
 $('open').onclick=()=>{if(!busy&&replace()){$('proj').value='';$('proj').click()}};
 $('proj').onchange=async()=>{
- const f=$('proj').files[0];if(!f)return;
+ const f=$('proj').files[0];if(!f||busy)return;
+ if(!/\.json$/i.test(f.name))return importTracks([f],'load');
  try{
- if(f.size>2000000)throw Error('Datei zu groß.');
- const p=JSON.parse(await f.text());
- if(p.format!=='acorder-workshop-1'||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48||p.tracks.some(t=>typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>7200||!Number.isFinite(t.volume)||!(typeof t.source==='string'||[0,1,2,3].includes(t.demoId))))throw Error('Ungültiges Projekt.');
- pending=p;const needed=p.tracks.filter(t=>t.source);
- if(!needed.length){await importTracks([],'restore');return}
- dialog('Audiodateien wieder verbinden','<p>Für „'+esc(p.title)+'“ bitte diese Originaldateien gleichzeitig auswählen. Die Projektdatei enthält nur Dateinamen und Einstellungen.</p><ul>'+needed.map(t=>'<li>'+esc(t.source)+'</li>').join('')+'</ul><button class="primary mt" id="relink">Dateien wählen</button>');
- $('relink').onclick=()=>{$('modal').close();pick('restore')}
- }catch(e){say('Projekt konnte nicht geöffnet werden. '+e.message)}
+  const p=await readManifest(f);pending=p;
+  const needed=p.tracks.filter(t=>t.source);
+  if(!needed.length)return importTracks([],'restore');
+  dialog('Audiodateien wieder verbinden','<p>Für „'+esc(p.title)+'“ die Dateien gemeinsam oder das zugehörige ZIP wählen. Bitte die richtige Version verwenden, da Lyria Dateinamen wiederverwendet.</p><ul>'+needed.map(t=>'<li>'+esc(t.source)+'</li>').join('')+'</ul><button class="primary mt" id="relink">Dateien oder ZIP wählen</button>');
+  $('relink').onclick=()=>{$('modal').close();pick('restore')}
+ }catch(e){issue(e)}
 };
-$('files').onchange=()=>{if($('files').files.length)importTracks(Array.from($('files').files),action)};
+$('files').onchange=()=>{if($('files').files.length)return importTracks(Array.from($('files').files),action)};
+const audioExt=/\.(?:wav|wave|mp3|m4a|aac|mp4|flac|ogg|opus|oga|webm|aif|aiff)$/i;
+const isZip=name=>/\.(?:zip|acorder)$/i.test(name);
 async function importTracks(files,mode){
- if(busy)return;busy=true;audio.pause();tick();
+ if(busy||rec||processing)return;
+ const restoring=mode==='restore', add=mode==='add';
+ let p=restoring?pending:null;
+ let info='';
+ work('Spuren vorbereiten');
  try{
- const p=mode==='restore'?pending:null;
- if(files.length+(mode==='add'?audio.tracks.length:0)>48)throw Error('Höchstens 48 Audiospuren laden.');
- if(new Set(files.map(x=>x.name)).size!==files.length)throw Error('Gleiche Dateinamen bitte vorab umbenennen.');
- const arr=[],demoFiles=p&&p.tracks.some(t=>t.demoId!=null)?makeDemo():null;
- const list=p?p.tracks:files.map(f=>({name:f.name.replace(/\.[^.]+$/,''),source:f.name,volume:mode==='add'?.65:files.length===1?.85:.72}));
- dialog('Spuren vorbereiten','<p id="reading">Audio wird lokal gelesen …</p>');$('close').hidden=true;
- for(const t of list){
-   let buffer;
-   if(t.demoId!=null)buffer=demoFiles[t.demoId].buffer;
-   else{
-    const f=files.find(v=>v.name===t.source);
-    if(!f)throw Error('Datei fehlt: '+t.source+'. Projekt erneut öffnen und alle zugehörigen Audiodateien wählen.');
-    $('reading').textContent=f.name;
-    try{buffer=await audio.ctx.decodeAudioData(await f.arrayBuffer())}catch{throw Error('„'+f.name+'“ konnte nicht gelesen werden. ZIP entpacken und WAV oder MP3 wählen.')}
+  let embedded=null, raw=[], zipName='';
+  for(const f of files){
+   if(!isZip(f.name)){raw.push(f);continue}
+   $('reading').textContent='Archiv prüfen · '+f.name;
+   const entries=await Archive.open(f),manifest=entries.find(x=>x.name==='project.json');
+   if(manifest){
+    if(add||restoring||files.length!==1)throw Error('Ein Komplettprojekt bitte einzeln mit „Öffnen“ laden.');
+    p=await readManifest(await manifest.file());embedded=new Map(entries.map(x=>[x.name,x]));
+   }else{
+    if(/\.acorder$/i.test(f.name))throw Error('Die Projektbeschreibung fehlt im Archiv.');
+    zipName=f.name.replace(/\.zip$/i,'').replace(/_stems(?=_|$)/i,'').replace(/_/g,' ');
+    for(const e of entries){
+     if(!audioExt.test(e.name)||/(^|\/)(__MACOSX|\.)/.test(e.name))continue;
+     if(raw.length>=48)throw Error('Höchstens 48 Audiospuren laden.');
+     raw.push(await e.file())
+    }
    }
-   if(!buffer.length||buffer.duration<.05||buffer.duration>7200||buffer.duration+(t.offset||0)<=0)throw Error('Ungültige Spurlänge oder ungültiger Versatz.');
-   arr.push({buffer,t})
- }
- if(mode==='restore'){
-  newProject(p.title,p.bpm,p.origin,p.bars,p.notes&&typeof p.notes==='object'?p.notes:{},Number.isInteger(p.selected)?p.selected:0);
-  demo=!!demoFiles
- }else if(mode==='load'){
-  const name=files[0].name.replace(/\.[^.]+$/,'').replace(/[-_ ]+(drums|bass|other|vocals|instrumental|stem)[_ -]*$/i,'');
-  newProject(name||'Mein Song',90)
- }
- for(const {buffer,t} of arr){
-  const tr=audio.addBuffer(buffer,t.name);tr.source=t.source;tr.demoId=t.demoId;audio.setTrack(tr.id,t)
- }
- if(!p)changed();resizeGrid();if(p)audio.seek(start(selected));tick();
- if(mode==='load')say('90 BPM ist ein Startwert. Mit Tap das Tempo bestimmen und Takt 1 setzen.');
- if(mode==='add')say('Spur ab Dateianfang hinzugefügt. Über ••• kannst du sie verschieben.')
- }catch(e){say(e.message)}finally{busy=false;$('close').hidden=false;$('modal').close()}
+  }
+  if(!p&&!raw.length)throw Error('Keine unterstützten Audiodateien im ZIP gefunden.');
+  if(!embedded&&new Set(raw.map(x=>x.name)).size!==raw.length)throw Error('Gleichnamige Dateien bitte vorab umbenennen.');
+  if(!p&&raw.length+(add?audio.tracks.length:0)>48)throw Error('Höchstens 48 Spuren laden.');
+  const list=p?p.tracks:raw.map(f=>{
+   const name=f.name.replace(/\.[^.]+$/,''),simple=/^(vocals|bass|drums|other)$/i.test(name);
+   return {name:simple?name[0].toUpperCase()+name.slice(1).toLowerCase():name,source:f.name,volume:add?.65:raw.length===1?.83:.61,offset:0}
+  });
+  const arr=[],demoFiles=p&&list.some(t=>t.demoId!=null)?makeDemo():null;
+  let bytes=0;
+  for(const t of list){
+   $('reading').textContent=(arr.length+1)+' / '+list.length+'  ·  '+t.name;
+   let buffer,file;
+   if(t.demoId!=null)buffer=demoFiles[t.demoId].buffer;
+   else if(t.take)buffer=await renderTake(t.take);
+   else{
+    if(embedded){
+     const entry=embedded.get(t.path);
+     if(!entry||!t.path.startsWith('audio/'))throw Error('Spur fehlt im Projekt: '+t.name);
+     file=await entry.file()
+    }else file=raw.find(v=>v.name===t.source);
+    if(!file)throw Error('Datei fehlt: '+t.source+'. Projekt erneut öffnen und das richtige ZIP oder alle passenden Spuren wählen.');
+    try{buffer=await audio.ctx.decodeAudioData(await file.arrayBuffer())}
+    catch{throw Error('„'+t.source+'“ lässt sich nicht dekodieren. Für M4A bitte einen Browser mit AAC-Unterstützung verwenden.')}
+   }
+   bytes+=buffer.length*buffer.numberOfChannels*4;
+   if(bytes>1.3e9)throw Error('Zu viele Audiodaten für dieses Projekt. Bitte weniger Spuren wählen.');
+   if(!buffer.length||buffer.duration<.005||buffer.duration>9001||buffer.duration+(t.offset||0)<=0)throw Error('Ungültige Spurlänge oder ungültiger Versatz.');
+   arr.push({buffer,t,file})
+  }
+  let estimate=null;
+  if(!p&&!add){
+   $('reading').textContent='Tempo und Taktbeginn schätzen …';
+   try{estimate=BeatScan.estimate(arr.map(a=>({name:a.t.name,buffer:a.buffer,offset:0})))}catch{}
+   if(!estimate||!Number.isFinite(estimate.bpm)||estimate.bpm<30||estimate.bpm>300||!Number.isFinite(estimate.origin)||estimate.origin<0||estimate.origin>=Math.max(...arr.map(a=>a.buffer.duration))-.05)estimate=null
+  }
+  // Keep the active project intact until the entire import has decoded.
+  if(p){
+   newProject(p.title,p.bpm,p.origin,p.bars,p.notes&&typeof p.notes==='object'?p.notes:{},Number.isInteger(p.selected)?p.selected:0);
+   demo=!!demoFiles;
+   $('looplen').value=[1,2,4,8].includes(p.looplen)?String(p.looplen):'4';loop=p.loop===true;
+   if(typeof p.preset==='string'&&Object.hasOwn(Timbres.names,p.preset))$('preset').value=p.preset;
+   if(Number.isFinite(p.level))$('level').value=clamp(p.level,0,150);
+   $('precount').checked=p.precount!==false;level();gridInfo='Projekt geladen'
+  }else if(!add){
+   const label=zipName||raw[0].name.replace(/\.[^.]+$/,'').replace(/[-_ ]+(drums|bass|other|vocals|instrumental|stem)[_ -]*$/i,'');
+   newProject(label||'Mein Song',estimate?.bpm||90,estimate?.origin||0);
+   gridInfo=estimate?(estimate.reliable?'Taktanfang geschätzt':'Tempo unsicher · mit Tap prüfen'):'90 BPM als Startwert · mit Tap prüfen';
+   info=gridInfo+' · '+bpm+' BPM · '+origin+' s'
+  }
+  for(const {buffer,t,file} of arr){
+   const tr=audio.addBuffer(buffer,t.name);
+   tr.source=t.source;tr.demoId=t.demoId;tr.file=file;tr.take=t.take;
+   audio.setTrack(tr.id,t)
+  }
+  pending=null;if(!p)changed();resizeGrid();if(p)audio.seek(start(selected));tick();done();
+  if(!p&&!add&&zipName&&estimate?.reliable){$('batch').click()}
+  if(info)say(info);
+  if(add)say('Spur ab Dateianfang hinzugefügt. Über ••• kannst du sie verschieben.')
+ }catch(e){done();issue(e)}
 }
-$('modal').oncancel=e=>{if(busy)e.preventDefault()};
-$('help').onclick=$('how').onclick=()=>dialog('Vom KI-Track zum eigenen Part',
- '<p><strong>1 · Anhören.</strong> In der Demo „Abendlicht“ Takt 5 anklicken, vier Takte im Loop spielen und bei „Melodie“ M drücken. Jetzt am Keyboard eine eigene Phrase spielen. Leertaste startet und pausiert.</p>'+
- '<p><strong>2 · Flow Music.</strong> Stereomix oder alle zusammengehörigen Stems derselben Fassung auswählen. ZIP vorher entpacken. Eine zusätzliche Mischung würde die Spuren verdoppeln. Für beste Synchronität gleich lange WAVs ab demselben Startpunkt nehmen.</p>'+
- '<p><strong>3 · Taktraster.</strong> Viertel über Tap mitklopfen oder BPM eingeben. Pausieren und den ersten vollen Taktschlag in der Wellenform anklicken. Mit „Hier“ als Takt 1 setzen, bei Bedarf in Sekunden korrigieren. Später im Stück gegenhören. Es gilt ein konstantes 4/4-Raster ohne Zeitdehnung.</p>'+
- '<p><strong>4 · Akkorde.</strong> Bass und Other mit S solo schalten. „Seite schätzen“ füllt offene Takte probeweise mit einem Akkord je Takt. Gelbe Schätzungen werden nicht gespeichert. Takt anklicken, einen Takt loopen und Vorschläge anhören. Ein Klick übernimmt den Vorschlag zur Probe, ✓ trägt ihn ein. Schätzungen können falsch sein. Zwei Symbole wie Gm7 C7 belegen Schlag 1 und 3. International gilt B = deutsches H, Bb = deutsches B. Zahlreiche Erweiterungen und Slash-Akkorde sind manuell möglich.</p>'+
- '<p><strong>5 · Einspielen.</strong> Im Browser über „MIDI-Keyboard“ mitspielen, in Live aufnehmen. Bei doppeltem Klang das Browser-MIDI ausschalten. Einen in Live als WAV exportierten Take mit „Eigene Spur“ hinzufügen. Über ••• bei Bedarf den Start versetzen.</p>'+
- '<p><strong>6 · Mitnehmen.</strong> Die Projektdatei speichert Akkorde, Notizen und Spureinstellungen. Audio separat aufheben und beim Öffnen erneut auswählen. MIDI enthält nur die eingetragenen Blockakkorde ab Takt 1. Für Band-in-a-Box einen lückenlosen Taktbereich kopieren. „Drucken“ erzeugt ein Akkordblatt, auch als PDF über den Druckdialog.</p>');
-window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('modal').open&&!e.target.closest('input,select,textarea')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('play').click()}});
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
+ '<p><strong>1 · Lyria oder Projekt laden.</strong> Mit „ZIP oder Stems laden“ ein Lyria-ZIP direkt wählen. Für ein bestehendes .acorder oder .json „Öffnen“ verwenden. Bei älteren JSON-Projekten danach das passende Lyria-ZIP oder alle Originaldateien zusammen wählen.</p>'+
+ '<p><strong>2 · Tempo prüfen.</strong> Die App schätzt Tempo und Taktbeginn für ein konstantes 4/4-Raster. Viertel über Tap mitklopfen oder BPM eingeben. Den ersten Taktschlag in der Wellenform anklicken, mit „Hier“ übernehmen. Ein Vorlauf vor Takt 1 bleibt beim MIDI-Export außen vor.</p>'+
+ '<p><strong>3 · Klang einstellen.</strong> „MIDI-Keyboard“ verbindet die MIDI-Eingänge. Klang und Pegel wirken auf dein Spiel. Bei 0 % hörst du nur die Begleitung. Über die Bildschirmklaviatur kannst du ohne Gerät aufnehmen. Ein Klick auf „Töne aus“ beendet hängende Töne.</p>'+
+ '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
+ '<p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
+ '<p><strong>6 · Akkorde.</strong> Bass und Other mit S solo schalten. „Seite schätzen“ füllt offene Takte probeweise. Gelbe Schätzungen prüfen und mit ✓ eintragen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
+ '<p><strong>7 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
+
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&rec&&!e.repeat){e.preventDefault();endRecording();return}if(e.code==='Space'&&!e.repeat&&!$('modal').open&&!e.target.closest('input,select,textarea')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('play').click()}});
+window.addEventListener('beforeunload',e=>{if(dirty||rec||processing||recovery){e.preventDefault();e.returnValue=''}});
 window.addEventListener('resize',draw);
-keyboard();startDemo();frame()
+keyboard();level();startDemo();frame()
 })();
 </script></body></html>
