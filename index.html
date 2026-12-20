@@ -124,10 +124,26 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 .footer #hint{flex:1;min-width:190px}
 @media(min-width:1200px){#studio{margin-top:11px}main{margin-top:16px}.strip{height:60px;padding-block:6px}.transport{padding:10px 16px}}
 @media(max-width:850px){#instrument{padding:9px}#instrument .row{gap:6px}#instrument select{font-size:12px;padding:7px}.strip .midfile{width:30px}}
+#playingChord{font-size:15px;min-width:76px;color:var(--sun);letter-spacing:.1px}
+.bar.current .sounding{color:var(--sun)}
+.bar.current:not(.selected){border-color:#b79860}
+.recording .bar:disabled{opacity:1;cursor:default}
+.recording #entry:disabled{opacity:1}
+#follow{min-width:116px}
+#biabSteps{width:min(490px,76vw)}
+#biabSteps input{width:88px}
+#biabSteps select{width:100%;margin-top:5px}
+#biabSteps textarea{font:14px/1.45 'Segoe UI',system-ui,sans-serif;resize:vertical;margin:9px 0}
+#biabSteps #clip{font-family:Consolas,monospace;color:var(--mint)}
+#biabSteps .spread{flex-wrap:wrap}
+#bad{color:var(--sun);font-size:12px}
+#bad:empty{display:none}
+#styleHint{font-size:13px}
+@media(max-width:500px){#playingChord{min-width:0}.transport .row{gap:6px}}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.2</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.3</small></div>
 <div class="row"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -137,7 +153,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 </div>
 <section id="studio">
 <div class="spread transport">
-<div class="row"><button id="play" aria-label="Wiedergabe" title="Start / Pause (Leertaste)"></button><button id="stop" class="ghost compact" title="An den Anfang" data-i="back"></button><div><span id="clock">0:00</span><small id="end"></small></div><div class="sep"></div><span id="pos"></span></div>
+<div class="row"><button id="play" aria-label="Wiedergabe" title="Start / Pause (Leertaste)"></button><button id="stop" class="ghost compact" title="An den Anfang" data-i="back"></button><div><span id="clock">0:00</span><small id="end"></small></div><div class="sep"></div><span id="pos"></span><strong id="playingChord" title="Aktueller Akkord · ? markiert einen Hörvorschlag"></strong></div>
 <div class="row"><button id="loop" class="compact" data-i="loop">Loop</button><select id="looplen" aria-label="Looplänge"><option value="1">1 Takt</option><option value="2">2 Takte</option><option value="4" selected>4 Takte</option><option value="8">8 Takte</option></select><span class="sep"></span>
 <label for="bpm">BPM</label><input id="bpm" type="number" step=".01" value="84" min="30" max="300"><button id="tap" class="compact" title="Mindestens vier Viertel mitklopfen">Tap</button>
 <label for="origin">Takt 1 ab</label><input id="origin" type="number" step=".001" min="0" value="0" aria-label="Beginn in Sekunden"><small>s</small><button class="compact" id="set1" title="Cursor als ersten Taktschlag festlegen">Hier</button></div>
@@ -159,7 +175,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 <section class="gridbox">
 <div class="spread wrap"><div class="row"><h2>Akkordblatt</h2><span class="pill" id="filled"></span><button class="compact" id="batch" data-i="wave">Seite schätzen</button></div><div class="row"><button class="ghost compact" id="prev" aria-label="Vorige Takte" data-i="left"></button><span class="small" id="page"></span><button class="ghost compact" id="next" aria-label="Nächste Takte" data-i="right"></button></div></div>
 <div id="bars"></div><p class="small" id="draft" style="color:var(--sun);margin-bottom:10px" hidden>Gelb = Hörvorschlag. Takt anklicken, prüfen und mit ✓ eintragen. Nur eingetragene Akkorde werden exportiert.</p>
-<div class="spread wrap"><button class="compact ghost" id="follow">Zum Abspielkopf</button><div class="row wrap"><button id="paste" class="compact" data-i="edit">Mehrere Takte</button><button id="print" class="compact" data-i="print">Drucken</button><button id="bb" class="compact">BiaB-Text</button><button id="mid" class="compact" data-i="down">MIDI für Live</button></div></div>
+<div class="spread wrap"><button class="compact on" id="follow" aria-pressed="true">Mitlaufen an</button><div class="row wrap"><button id="paste" class="compact" data-i="edit">Mehrere Takte</button><button id="print" class="compact" data-i="print">Drucken</button><button id="bb" class="compact">BiaB-Text</button><button id="mid" class="compact" data-i="down">MIDI für Live</button></div></div>
 <hr><label class="small" for="note">Meine Idee für diesen Abschnitt</label><textarea class="mt" rows="2" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300"></textarea>
 </section>
 <aside>
@@ -1495,7 +1511,7 @@ function render(){
   mix();draw();grid();editor();updateLoop();tick()
 }
 function mix(){
-  if(!rec&&!processing&&Object.keys(draft).length){draft={};grid();$('entry').value=bars[selected]||'';showChord()}
+  if(!rec&&!processing&&Object.keys(draft).length){draft={};grid();if(!entryEdited)editor();tick()}
   for(const t of audio.tracks){
     const tr=$('tr'+t.id); tr.classList.toggle('off',!heard(t));
     for(const k of ['mute','solo']){
@@ -1559,30 +1575,74 @@ function overlay(){
  const a=loop?audio.loop.start:start(selected),b=loop?audio.loop.end:Math.min(d,start(selected+1));
  $('mark').style.left=x+w*a/d+'px';$('mark').style.width=Math.max(0,w*(b-a)/d)+'px';
 }
-let lastPlaying=null,oldbar=-10;
-function tick(){
+// Follow the song clock independently of the loop anchor. Never seek or reschedule from a frame.
+let lastPlaying=null,oldbar=-10,oldHalf=-1,follow=true,loopBar=0,entryEdited=false;
+const loopLast=()=>Math.min(count(),loopBar+ +$('looplen').value);
+const pageOf=i=>Math.floor(i/8)*8;
+function followButton(){
+ const frozen=entryEdited&&follow;
+ $('follow').classList.toggle('on',follow&&!frozen);
+ $('follow').setAttribute('aria-pressed',String(follow&&!frozen));
+ $('follow').textContent=frozen?'Eingabe · halten':follow?'Mitlaufen an':'Mitlaufen aus';
+ $('follow').title=frozen?'Akkord mit ✓ bestätigen oder mit Esc verwerfen':'Akkordblatt, Editor und Klaviatur dem Abspielkopf nachführen'
+}
+function selectView(i){
+ const next=clamp(i,0,count()-1),newPage=pageOf(next)!==pageOf(selected);
+ selected=next;
+ if(newPage)grid();
+ else document.querySelectorAll('.bar').forEach(b=>b.classList.toggle('selected',+b.dataset.n===selected));
+ editor();oldbar=-10
+}
+function highlight(i,half){
+ if(oldbar===i&&oldHalf===half)return;
+ oldbar=i;oldHalf=half;
+ const inRange=i>=0&&i<count();
+ $('pos').textContent=i<0?'Vorlauf':i>=count()?'Ende':'Takt '+pad(i+1);
+ const parts=inRange?(bars[i]||draft[i]||'').trim().split(/\s+/):[];
+ const which=parts.length>1?half:0;
+ $('playingChord').textContent=inRange?(parts[which]||'—')+(draft[i]&&!bars[i]?' ?':''):'';
+ document.querySelectorAll('.bar').forEach(b=>{
+  const here=+b.dataset.n===i;
+  b.classList.toggle('current',here);
+  b.querySelectorAll('.symbol').forEach((el,k)=>el.classList.toggle('sounding',here&&k===which))
+ });
+ if(i===selected&&!entryEdited&&document.activeElement!==$('entry'))showChord(which)
+}
+function tick(track=false){
  if(audio.playing!==lastPlaying){lastPlaying=audio.playing;btn('play',lastPlaying?'pause':'play','');$('play').setAttribute('aria-label',lastPlaying?'Pause':'Start')}
- $('clock').textContent=fmt(audio.time);overlay();
- const i=at();
- if(oldbar!==i){oldbar=i;$('pos').textContent=i<0?'Vorlauf':i>=count()?'Ende':'Takt '+pad(i+1);document.querySelectorAll('.bar').forEach(b=>b.classList.toggle('current',+b.dataset.n===i))}
+ const time=audio.time,barPos=(time-origin)/len()+1e-6,i=Math.floor(barPos);
+ const editing=entryEdited||document.activeElement===$('entry')||document.activeElement===$('note');
+ if(track&&follow&&!busy&&!$('modal').open&&!editing&&clamp(i,0,count()-1)!==selected)selectView(i);
+ $('clock').textContent=fmt(time);overlay();
+ highlight(i,barPos-i>=.5?1:0)
 }
-function frame(){if(audio.playing)tick();if(rec)indicator();requestAnimationFrame(frame)}
-audio.onended=()=>rec?endRecording():tick();
-$('play').onclick=async()=>{try{if(audio.playing)audio.pause();else await audio.play();tick()}catch(e){say(e.message)}};
-$('stop').onclick=()=>{if(rec)return endRecording();audio.pause();audio.seek(loop?start(selected):0);tick()};
+function frame(){if(audio.playing)tick(true);if(rec)indicator();requestAnimationFrame(frame)}
+audio.onended=()=>rec?endRecording():tick(true);
+$('play').onclick=async()=>{try{if(audio.playing)audio.pause();else await audio.play();tick(true)}catch(e){say(e.message)}};
+$('stop').onclick=()=>{if(rec)return endRecording();audio.pause();audio.seek(loop?audio.loop.start:0);tick(true)};
 function updateLoop(){
- const v=audio.setLoop(start(selected),start(selected+ +$('looplen').value),loop);loop=v.enabled;
- $('loop').classList.toggle('on',loop);$('loop').setAttribute('aria-pressed',String(loop));tick()
+ loopBar=clamp(loopBar,0,count()-1);
+ const v=audio.setLoop(start(loopBar),start(loopLast()),loop);loop=v.enabled;
+ $('loop').classList.toggle('on',loop);$('loop').setAttribute('aria-pressed',String(loop));
+ $('loop').title=loop?'Takte '+(loopBar+1)+'–'+loopLast()+' wiederholen':'Loop ab dem ausgewählten Takt';
+ tick()
 }
-$('loop').onclick=()=>{changed();loop=!loop;updateLoop();if(loop)audio.seek(start(selected));tick()};
-$('looplen').onchange=()=>{changed();loop=true;updateLoop()};
+$('loop').onclick=()=>{
+ changed();loop=!loop;if(loop)loopBar=selected;
+ updateLoop();if(loop)audio.seek(audio.loop.start);tick(true)
+};
+$('looplen').onchange=()=>{
+ changed();if(!loop)loopBar=selected;
+ loop=true;updateLoop();tick(true)
+};
+
 function setTempo(b,o){
  if(!Number.isFinite(b)||b<30||b>300||o<0||!Number.isFinite(o)||o>audio.duration-.05){say('30–300 BPM und einen gültigen Startpunkt wählen.');$('bpm').value=bpm;$('origin').value=origin;return}
- gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();render()
+ gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();render();tick(true)
 }
 $('bpm').onchange=()=>setTempo(+$('bpm').value,origin);
 $('origin').onchange=()=>setTempo(bpm,+$('origin').value);
-$('set1').onclick=()=>{selected=0;setTempo(bpm,audio.time)};
+$('set1').onclick=()=>{loopBar=selected=0;setTempo(bpm,audio.time)};
 let taps=[];
 $('tap').onclick=()=>{
  const t=performance.now();if(t-taps[taps.length-1]>2200)taps=[];
@@ -1595,7 +1655,7 @@ $('timeline').onpointerdown=e=>{
  if(!e.target.closest('.wave')&&e.target!==$('rulercanvas'))return;
  const r=$('rulercanvas').getBoundingClientRect(),t=clamp((e.clientX-r.left)/r.width,0,1)*audio.duration;
  if(loop&&(t<audio.loop.start||t>=audio.loop.end)){changed();loop=false;updateLoop()}
- audio.seek(t);tick()
+ audio.seek(t);selectView(at());tick()
 };
 $('batch').onclick=()=>{
  const ts=audio.tracks.filter(heard);if(!ts.length){say('Bitte mindestens eine Spur hörbar schalten.');return}
@@ -1609,42 +1669,52 @@ $('batch').onclick=()=>{
  }
  if(!open){say('Alle Takte der Seite sind eingetragen. Mit „Vorschläge“ einen einzelnen Takt prüfen.');return}
  if(!found){say('Keine klaren Akkorde in den offenen Takten. Spurauswahl und Raster prüfen.');return}
- grid();editor()
+ grid();editor();tick()
 };
 function grid(){
- const n=count(),page=Math.floor(selected/8)*8;
+ const n=count(),page=pageOf(selected),locked=!!rec||processing;
  $('filled').textContent=bars.slice(0,n).filter(Boolean).length+' / '+n;
- $('prev').disabled=page===0;$('next').disabled=page+8>=n;
+ $('prev').disabled=locked||page===0;$('next').disabled=locked||page+8>=n;
  $('page').textContent='Takte '+(page+1)+'–'+Math.min(page+8,n);
  $('note').value=notes[page]||'';
  $('draft').hidden=!bars.slice(page,Math.min(page+8,n)).some((s,k)=>!s&&draft[page+k]);
  $('bars').innerHTML=bars.slice(page,Math.min(page+8,n)).map((s,k)=>{
-  const i=page+k;
-  return '<button data-n="'+i+'" class="bar '+(i===selected?'selected ':'')+(s?'':draft[i]?'unknown hyp':'unknown')+'"><small>'+pad(i+1)+'<span>'+(s.includes(' ')?'1 + 3':'')+'</span></small><b>'+esc(s?s.replace(' ','  ·  '):draft[i]||'—')+'</b></button>'
- }).join('');oldbar=-10;tick()
+  const i=page+k,parts=(s||draft[i]||'—').trim().split(/\s+/);
+  const symbols=parts.map(part=>'<span class="symbol">'+esc(part)+'</span>').join(' · ');
+  return '<button '+(locked?'disabled ':'')+'data-n="'+i+'" class="bar '+(i===selected?'selected ':'')+(s?'':draft[i]?'unknown hyp':'unknown')+'"><small>'+pad(i+1)+'<span>'+(parts.length>1?'1 + 3':'')+'</span></small><b>'+symbols+'</b></button>'
+ }).join('');oldbar=-10
 }
-function choose(i,seek=true){if(rec||processing||busy)return;
- selected=clamp(i,0,count()-1);grid();editor();updateLoop();
+function choose(i,seek=true){
+ if(rec||processing||busy)return;
+ selected=clamp(i,0,count()-1);
+ if(loop&&seek)loopBar=selected;
+ grid();editor();updateLoop();
  if(seek)audio.seek(start(selected));tick()
 }
 $('bars').onclick=e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.n)};
-$('prev').onclick=()=>choose(Math.floor(selected/8)*8-8);
-$('next').onclick=()=>choose(Math.floor(selected/8)*8+8);
-$('follow').onclick=()=>choose(at(),false);
-$('note').oninput=()=>{notes[Math.floor(selected/8)*8]=$('note').value;changed()};
+$('prev').onclick=()=>choose(pageOf(selected)-8);
+$('next').onclick=()=>choose(pageOf(selected)+8);
+$('follow').onclick=()=>{
+ if(entryEdited){say('Akkord mit ✓ bestätigen oder mit Esc verwerfen.');$('entry').focus();return}
+ follow=!follow;followButton();oldbar=-10;tick(true)
+};
+$('note').oninput=()=>{notes[pageOf(selected)]=$('note').value;changed()};
 $('title').oninput=changed;$('precount').onchange=changed;
 function editor(){
+ entryEdited=false;followButton();clearTimeout(hearTimer);
  $('editor').textContent='Takt '+pad(selected+1);$('entry').value=bars[selected]||draft[selected]||'';resetGuess();showChord()
 }
+
 function showChord(idx=0){
  const cs=Harmony.bar($('entry').value),c=cs&&cs[idx];
- $('ok').disabled=!cs;$('hear').disabled=!c;
+ $('ok').disabled=!!rec||processing||!cs;$('hear').disabled=!!rec||processing||!c;
  $('tones').textContent=!cs?'Bitte Symbol prüfen, z. B. Bbmaj7 oder C/E.':c?cs.map(a=>a.right.map(n=>Harmony.note(n)).join('  ·  ')).join('   /   '):'1–2 Akkorde je Takt, getrennt durch ein Leerzeichen';
  $('bass').textContent=c?'Bass '+cs.map(a=>a.bassName).join(' → '):'';
  document.querySelectorAll('.key').forEach(b=>b.classList.toggle('lit',!!c&&c.right.includes(+b.dataset.m)))
 }
-$('entry').oninput=()=>showChord();
-$('entry').onkeydown=e=>{if(e.key==='Enter')$('ok').click()};
+$('entry').oninput=()=>{entryEdited=$('entry').value!==(bars[selected]||draft[selected]||'');followButton();showChord()};
+$('entry').onblur=()=>{oldbar=-10};
+$('entry').onkeydown=e=>{if(e.key==='Enter')$('ok').click();if(e.key==='Escape'){editor();$('entry').blur();oldbar=-10;tick(true)}};
 $('ok').onclick=()=>{
  const c=Harmony.bar($('entry').value);if(!c)return;
  delete draft[selected];bars[selected]=c.map(a=>a.name).join(' ');changed();choose(selected+1);$('entry').select()
@@ -1658,7 +1728,7 @@ function guesses(){
  $('guesses').innerHTML=gs.length?gs.map(s=>'<button>'+esc(s)+'</button>').join('')+'<small>Antippen zum Hören, mit ✓ übernehmen. Schätzung für Dur, Moll, maj7, m7 und 7.</small>':'<small>Kein klarer Akkord. Bass und Harmonieinstrumente solo versuchen.</small>'
 }
 $('analyze').onclick=guesses;
-$('guesses').onclick=e=>{if(e.target.tagName==='BUTTON'){$('entry').value=e.target.textContent;showChord();hear()}};
+$('guesses').onclick=e=>{if(e.target.tagName==='BUTTON'){$('entry').value=e.target.textContent;entryEdited=true;followButton();showChord();hear()}};
 // The keyboard has its own monitor bus. Notes stay on the unwarped song timeline.
 const active=new Map(), pedals=new Set();
 let midi=null, monitor=null, rec=null, processing=false, preview=[], hearTimer;
@@ -1797,7 +1867,7 @@ async function beginRecording(){
  const from=loop?audio.loop.start:Math.max(origin,audio.time>=audio.duration-.05?origin:audio.time);
  const to=loop?audio.loop.end:audio.duration;
  if(to-from<.05)return say('Bitte einen früheren Startpunkt wählen.');
- audio.seek(from);
+ audio.seek(from);tick(true);
  const r=rec={from,to,notes:[],preset:$('preset').value,clicks:[],ready:false};
  lock(true);indicator();tick();
  try{
@@ -1816,7 +1886,7 @@ async function endRecording(){
  const r=rec;
  panic();for(const osc of r.clicks)try{osc.stop()}catch{}
  rec=null;processing=true;
- audio.pause();audio.seek(r.from);tick();
+ audio.pause();audio.seek(r.from);tick(true);
  $('recbtn').disabled=true;$('recmsg').textContent='Spur wird vorbereitet …';
  try{
   r.notes=r.notes.filter(e=>e.end>e.start);
@@ -1887,14 +1957,14 @@ $('mid').onclick=()=>{
   catch(e){issue(e)}
  }
  if(!takes.length)return harmonyOnly();
- const a=audio.loop.start,z=audio.loop.end,last=Math.min(count(),selected+ +$('looplen').value);
+ const a=audio.loop.start,z=audio.loop.end,last=loopLast();
  const clips=loop?takes.filter(t=>t.notes.some(n=>n.end>a&&n.start<z)).reverse():[];
- const choice=clips.length?'<hr><div class="stack"><label>Loop · Takt '+(selected+1)+'–'+last+'<select id="cliptrack">'+clips.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'</select></label><button id="exportclip">Loop als MIDI-Clip</button><small>Nur die gewählte Spur, ab Loopbeginn und mit Pausen bis zum Loopende.</small></div>':'';
+ const choice=clips.length?'<hr><div class="stack"><label>Loop · Takt '+(loopBar+1)+'–'+last+'<select id="cliptrack">'+clips.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'</select></label><button id="exportclip">Loop als MIDI-Clip</button><small>Nur die gewählte Spur, ab Loopbeginn und mit Pausen bis zum Loopende.</small></div>':'';
  dialog('MIDI für Live','<p>Ab Takt 1 bei '+origin+' s. Alle Einspielungen werden einzeln übertragen, auch stumme Varianten. Mit „.mid“ in der Spur exportierst du eine einzelne Einspielung.</p><div class="stack mt"><button class="primary" id="multi">Mehrspurig · Akkorde und Einspielungen</button><button id="blocks" '+(data.some(Boolean)?'':'disabled')+'>Nur Akkorde</button></div>'+choice);
  if(clips.length)$('exportclip').onclick=()=>{
   const take=clips[+$('cliptrack').value];
   try{
-   download(TakeFile.clip(take,bpm,a,z),'audio/midi','_'+safeName(take.name)+'_Loop_'+(selected+1)+'-'+last+'.mid');
+   download(TakeFile.clip(take,bpm,a,z),'audio/midi','_'+safeName(take.name)+'_Loop_'+(loopBar+1)+'-'+last+'.mid');
    $('modal').close()
   }catch(e){issue(e)}
  };
@@ -1905,21 +1975,68 @@ $('mid').onclick=()=>{
  }
 };
 
+// Prompts describe the desired accompaniment. No audio or project data is sent.
+const styleIdeas=[
+ ['Neo-Soul · leicht geshuffelt','Laid-back neo-soul and contemporary R&B, {tempo} BPM, 4/4. Steady eighth notes with a light sixteenth-note shuffle. Warm electric bass, understated drums and sparse clean rhythm guitar. Leave space for my electric piano.'],
+ ['Soul-Pop · gerade','Contemporary soul-pop, {tempo} BPM, 4/4. Straight sixteenths, tight dry drums, melodic electric bass and short muted guitar chords. Spacious backing for my own piano and vocal.'],
+ ['Jazz-Soul · akustisch','Small acoustic soul-jazz combo, {tempo} BPM, 4/4. Relaxed even eighths, upright bass, light brushed drums and sparse guitar comping. Room for a vocal and my piano.'],
+ ['Singer-Songwriter · leise','Intimate singer-songwriter backing, {tempo} BPM, 4/4. Fingerpicked acoustic guitar, warm bass and very light percussion. Keep the texture open for voice and piano.'],
+ ['Blues-Rock · laid-back','Soulful midtempo blues rock, {tempo} BPM, 4/4. Relaxed backbeat, electric bass and restrained clean guitar riffs. Sparse fills, space for my own keyboard melody.'],
+ ['Pop · Streicher','Chamber pop ballad, {tempo} BPM, 4/4. Warm bass, soft drums, acoustic guitar and subtle sustained strings. Leave the melody and piano part open.']
+];
+let styleIndex=0;
 $('bb').onclick=()=>{
- const data=bars.slice(0,count());
- const from=selected+1,to=Math.max(from,Math.min(count(),from+ +$('looplen').value-1));
- dialog('Akkorde für Band-in-a-Box','<p>Textauszug in Band-in-a-Box mit Strg + Umschalt + V einfügen. Tempo separat auf '+bpm+' BPM stellen. Offene Takte zuerst ergänzen.</p><div class="row mt"><label>Von Takt<input id="first" type="number" min="1" max="'+count()+'" value="'+(loop?from:1)+'"></label><label>Bis Takt<input id="last" type="number" min="1" max="'+count()+'" value="'+(loop?to:count())+'"></label></div><textarea class="mt" id="clip" readonly rows="4"></textarea><p id="bad"></p><button class="primary mt" id="copy">Kopieren</button>');
+ const data=bars.slice(0,count()),from=loop?loopBar+1:1,to=loop?loopLast():count();
+ dialog('Band-in-a-Box · Windows',`<div id="biabSteps">
+ <h3 class="mt">1 · Akkorde übertragen</h3>
+ <div class="row wrap mt"><label>Von Takt<input id="first" type="number" min="1" max="${count()}" value="${from}"></label>
+ <label>Bis Takt<input id="last" type="number" min="1" max="${count()}" value="${to}"></label>
+ <small id="rangeInfo"></small></div>
+ <textarea id="clip" aria-label="BiaB-Akkordtext" readonly rows="2"></textarea>
+ <div class="spread"><button class="primary" id="copy">Akkorde kopieren</button><small>4/4 · ${bpm} BPM</small></div>
+ <p id="bad" role="status"></p>
+ <p class="small">Im Song den Zieltakt anklicken und <strong>Strg + Umschalt + V</strong> drücken. In den aktuellen Song einfügen und alle kopierten Takte übernehmen. Tonart, Tempo und Form separat einstellen.</p>
+ <hr><h3>2 · Style suchen</h3>
+ <p id="styleHint">Nach dem Einfügen den Suchtext kopieren. In BiaB 2027 mit <strong>Strg + F9</strong> den StylePicker öffnen, „Style Search (AI)“ wählen, Text einfügen und Enter drücken. Bestehende Filter gelten weiter.</p>
+ <label class="mt">Klangrichtung<select id="genre">${styleIdeas.map(([label],i)=>'<option value="'+i+'">'+esc(label)+'</option>').join('')}</select></label>
+ <textarea id="styleText" aria-label="Suchtext für BiaB" rows="4" spellcheck="false"></textarea>
+ <div class="spread"><button id="copyStyle">Suchtext kopieren</button><small id="styleStatus">Vorlage mit Projekttempo · anpassbar</small></div>
+ </div>`);
  function fill(){
   const l=+$('first').value,r=+$('last').value;
+  $('copy').textContent='Akkorde kopieren';$('rangeInfo').textContent='';
   try{
    if(!Number.isInteger(l)||!Number.isInteger(r)||l<1||r>count()||r<l)throw Error('Bitte gültigen Bereich eingeben.');
    const missing=data.slice(l-1,r).indexOf('');if(missing>=0)throw Error('Takt '+(l+missing)+' ist offen. Einen kürzeren Bereich wählen oder den Akkord ergänzen.');
-   $('clip').value=Harmony.biab(data.slice(l-1,r));$('copy').disabled=false;$('bad').textContent=''
+   $('clip').value=Harmony.biab(data.slice(l-1,r));$('copy').disabled=false;$('bad').textContent='';
+   $('rangeInfo').textContent=(r-l+1)+(l===r?' Takt':' Takte')+' · '+(l===from&&r===to&&loop?'Loop':'Auswahl')
   }catch(e){$('clip').value='';$('bad').textContent=e.message;$('copy').disabled=true}
  }
  $('first').oninput=$('last').oninput=fill;fill();
- $('copy').onclick=async()=>{$('clip').select();try{await navigator.clipboard.writeText($('clip').value);$('copy').textContent='Kopiert'}catch{$('bad').textContent='Text markiert. Mit Strg + C kopieren.'}}
+ $('genre').value=String(styleIndex);
+ function resetStyle(){
+  $('copyStyle').textContent='Suchtext kopieren';$('copyStyle').disabled=!$('styleText').value.trim();
+  $('styleStatus').textContent='Vorlage mit Projekttempo · anpassbar'
+ }
+ $('genre').onchange=()=>{
+  styleIndex=+$('genre').value;
+  $('styleText').value=styleIdeas[styleIndex][1].replace('{tempo}',bpm);
+  resetStyle()
+ };
+ $('genre').onchange();$('styleText').oninput=resetStyle;
+ function copy(field,button,status){
+  $(button).onclick=async()=>{
+   const area=$(field),btn=$(button),msg=$(status);
+   area.select();
+   try{
+    await navigator.clipboard.writeText(area.value);
+    btn.textContent='Kopiert';msg.textContent=field==='clip'?'Jetzt in BiaB einfügen.':'Im StylePicker einfügen.'
+   }catch{msg.textContent='Text markiert. Mit Strg + C kopieren.'}
+  }
+ }
+ copy('clip','copy','bad');copy('styleText','copyStyle','styleStatus')
 };
+
 $('paste').onclick=()=>{
  dialog('Akkorde ab Takt '+(selected+1),'<p>Taktstriche trennen die Takte. Für zwei Akkorde auf Schlag 1 und 3 ein Leerzeichen setzen. Ein Fragezeichen lässt den Takt offen. Vorhandene Einträge im Bereich werden ersetzt.</p><textarea id="bulk" class="mt" rows="5" placeholder="| Bbmaj7 | Am7 | Gm7 C7 | Fmaj7 |"></textarea><p id="error"></p><button class="primary mt" id="use">Übernehmen</button>');
  $('use').onclick=()=>{
@@ -1940,7 +2057,7 @@ const replace=()=>!dirty||confirm('Projekt wechseln? Ungesicherte Änderungen ge
 const safeName=s=>s.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_').trim().slice(0,125)||'ACORDER';
 let pending=null, action='load', gridInfo='';
 function newProject(name,tempo=84,first=0,chords=[],ideas={},sel=0){
- panic();audio.clear();bpm=tempo;origin=first;bars=chords;notes=ideas;selected=sel;loop=false;dirty=false;demo=false;taps=[];draft={};gridInfo='';$('title').value=name;$('looplen').value='4'
+ panic();audio.clear();bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];draft={};gridInfo='';$('title').value=name;$('looplen').value='4'
 }
 function startDemo(){
  const files=makeDemo();
@@ -1965,7 +2082,7 @@ function serialize(portable){
   }
   return item
  });
- const p={format:'acorder-workshop-2',title:title(),bpm,origin,tracks,selected,bars,notes,
+ const p={format:'acorder-workshop-2',title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
   loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
  return {p,archive}
 }
@@ -2124,6 +2241,7 @@ async function importTracks(files,mode){
 $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>1 · Lyria oder Projekt laden.</strong> Mit „ZIP oder Stems laden“ ein Lyria-ZIP direkt wählen. Für ein bestehendes .acorder oder .json „Öffnen“ verwenden. Bei älteren JSON-Projekten danach das passende Lyria-ZIP oder alle Originaldateien zusammen wählen.</p>'+
  '<p><strong>2 · Tempo prüfen.</strong> Die App schätzt Tempo und Taktbeginn für ein konstantes 4/4-Raster. Viertel über Tap mitklopfen oder BPM eingeben. Den ersten Taktschlag in der Wellenform anklicken, mit „Hier“ übernehmen. Ein Vorlauf vor Takt 1 bleibt beim MIDI-Export außen vor.</p>'+
+ '<p><strong>Mitlaufen.</strong> In eine Spur oder das Zeitlineal klicken, um exakt dorthin zu springen. Das Akkordblatt wechselt die Seite automatisch und zeigt den Akkord ab Schlag 3 an. „Mitlaufen aus“ hält das Blatt beim Abspielen fest. Beim Tippen pausiert das Mitlaufen, bis du mit ✓ bestätigst oder mit Esc verwirfst. Ein Klick auf einen Akkord versetzt einen aktiven Loop. Ein Klick in die Spur innerhalb des Loops lässt seinen Anfang stehen, außerhalb schaltet er ihn aus.</p>'+
  '<p><strong>3 · Klang einstellen.</strong> „MIDI-Keyboard“ verbindet die MIDI-Eingänge. Klang und Pegel wirken auf dein Spiel. Bei 0 % hörst du nur die Begleitung. Über die Bildschirmklaviatur kannst du ohne Gerät aufnehmen. Ein Klick auf „Töne aus“ beendet hängende Töne.</p>'+
  '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
  '<p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
