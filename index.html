@@ -140,10 +140,38 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 #bad:empty{display:none}
 #styleHint{font-size:13px}
 @media(max-width:500px){#playingChord{min-width:0}.transport .row{gap:6px}}
+#bridge{background:#191f28;border-block:1px solid var(--line);padding:9px 16px;gap:7px 12px}
+#bridge .row{gap:6px}
+#bridge label,#bridge select,.bridgeForm label{font-size:12px;color:#c6d0df}
+#bridge select{padding:7px;width:min(245px,72vw)}
+#bridge input[type=range]{width:75px;accent-color:var(--sun)}
+#bridge output{width:37px}
+#biabAdd,.lane.b,#arrangement.on,.favorite.on{color:var(--sun);border-color:#735d42;background:#392f25}
+#biabAdd:hover,#arrangement:hover,.favorite:hover{background:#453a30}
+.lane{flex-shrink:0;padding:0 4px;color:#c7d2ef;border:1px solid #495569;border-radius:4px;font-size:10px;font-weight:650}
+.lane.shared{color:var(--mint);border-color:#427767}
+.strip .spread{gap:6px}
+.bridgeForm{width:min(485px,76vw);gap:12px}
+.bridgeForm>*,.bridgeForm label,.bridgeForm input,.bridgeForm select{min-width:0;max-width:100%}
+.bridgeForm input[type=number]{width:88px}
+.bridgeForm input[type=file]{width:100%;padding:5px}
+.bridgeForm ::file-selector-button{border:0;border-radius:4px;background:var(--mint);color:#152025;font:inherit;font-weight:600;padding:7px;cursor:pointer}
+.bridgeForm textarea{font:13px/1.5 'Segoe UI',system-ui,sans-serif;resize:vertical}
+.bridgeForm .warning{font-size:13px;color:var(--sun);overflow-wrap:anywhere}
+.bridgeForm .warning:empty,.bridgeForm .choices:empty{display:none}
+.bridgeForm .choices{max-height:28vh;overflow:auto;display:grid;gap:6px;overflow-wrap:anywhere}
+.bridgeForm .choice{display:flex;align-items:center;gap:7px;background:#14181e;border-radius:6px;padding:8px}
+.bridgeForm .checked{accent-color:var(--mint)}
+.bridgeForm .choice strong{font-size:13px}
+.bridgeForm summary{cursor:pointer;color:var(--mint)}
+.bridgeForm p,.bridgeForm details{font-size:13px}
+@media(max-width:850px){#bridge{padding:9px}.strip .spread{gap:3px}}
+#tracks{max-height:clamp(195px,32vh,420px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58697a #171b22}
+#timeline{touch-action:pan-y}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.3</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.4</small></div>
 <div class="row"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -164,6 +192,21 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  <label for="level">Pegel</label><input id="level" type="range" min="0" max="150" value="90" step="1" aria-label="Keyboard-Lautstärke"><output id="pct" for="level">90 %</output>
  <span id="lastnote" title="Zuletzt gespielte Note">–</span><button class="ghost compact" id="panic">Töne aus</button></div>
  <div class="row"><span id="recmsg"></span><button id="rescue" hidden>MIDI retten</button><label class="row"><input type="checkbox" id="precount" checked>1 Takt vorzählen</label><button id="recbtn" aria-pressed="false">Aufnehmen</button></div>
+</div>
+<div id="bridge" class="row wrap">
+ <button class="compact" id="biabAdd" data-i="plus">BiaB-Spuren</button>
+ <button class="compact ghost" id="styles">Style-Favoriten</button>
+ <div id="compare" class="row wrap" hidden>
+  <div class="row" role="group" aria-label="Begleitung vergleichen">
+   <button id="original" class="compact" aria-pressed="true">A · Original</button>
+   <button id="arrangement" class="compact" aria-pressed="false">B · BiaB</button>
+  </div>
+  <select id="versions" aria-label="BiaB-Version"></select>
+  <button class="compact" id="focusB" title="Zum eingesetzten Bereich springen">Zum Einsatz</button>
+  <label class="row" for="bLevel">B-Pegel <input id="bLevel" type="range" min="0" max="150" step="1"><output id="bPct" for="bLevel"></output></label>
+  <button class="compact" id="editB">Ausrichten</button>
+ </div>
+ <small id="routeInfo"></small>
 </div>
 <div id="timeline">
 <div id="ruler"><div>SPUREN &nbsp; / &nbsp; 4⁄4</div><div><canvas id="rulercanvas"></canvas></div></div>
@@ -908,7 +951,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       return this._ctx;
     }
     get master() { void this.ctx; return this._master; }
-    get duration() { return this.tracks.reduce((d, t) => Math.max(d, t.duration + t.offset), 0); }
+    get duration() { return this.tracks.reduce((d, t) => t.inAt==null ? Math.max(d, t.duration + t.offset) : d, 0); }
     get playing() { return this._running; }
     get time() {
       if (!this._running) return this._at;
@@ -944,17 +987,45 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (old !== t.offset) this._resync(now);
       return t;
     }
+    // Route the accompaniment on the audio clock, including loops that cross
+    // either boundary. A/B switches only change gains, never the transport.
     _mix(initial) {
-      const anySolo = this.tracks.some(t => t.solo);
-      for (const t of this.tracks) {
-        const gain = this._outputs.get(t.id).gain;
-        const level = t.mute || (anySolo && !t.solo) ? 0 : t.volume;
-        if (initial === t.id || !this.playing) {
-          gain.cancelScheduledValues(this.ctx.currentTime);
-          gain.setValueAtTime(level, this.ctx.currentTime);
-        } else gain.setTargetAtTime(level, this.ctx.currentTime, .005);
-      }
+      clearTimeout(this._routeTimer);
+      const now=this.ctx.currentTime, pos=this.time;
+      const apply=(at,when,first)=>{
+        const bus=this.route?.(at) || (()=>1);
+        const solo=this.tracks.some(t=>t.solo && bus(t)>0);
+        for(const t of this.tracks){
+          const gain=this._outputs.get(t.id).gain;
+          const level=t.mute || (solo && !t.solo) ? 0 : t.volume*bus(t);
+          if(first)gain.cancelScheduledValues(now);
+          if(first && (initial==='all' || initial===t.id || !this.playing))gain.setValueAtTime(level,now);
+          else gain.setTargetAtTime(level,when,.005);
+        }
+      };
+      apply(pos,now,true);
+      if(!this.playing)return;
+      const points=this.routeEdges?.()||[];
+      if(!points.length)return;
+      const {start,end,enabled}=this.loop,period=end-start;
+      const cycle=enabled && this._limit==null;
+      const stopAt=cycle?end:(this._limit??this.duration);
+      const base=Math.max(now,this._when);
+      for(const x of points)if(x>pos && x<stopAt)apply(x,base+x-pos,false);
+      if(!cycle || !points.some(x=>x>start && x<end))return;
+      let next=base+end-pos;
+      const schedule=()=>{
+        const clock=this.ctx.currentTime;
+        while(next<clock+3){
+          apply(start,next,false);
+          for(const x of points)if(x>start && x<end)apply(x,next+x-start,false);
+          next+=period;
+        }
+        this._routeTimer=setTimeout(schedule,500);
+      };
+      schedule();
     }
+
     remove(id) {
       const i = this.tracks.findIndex(t => t.id === +id);
       if (i < 0) return;
@@ -1022,7 +1093,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     }
     _stop() {
       this._running = false;
-      clearTimeout(this._timer);
+      clearTimeout(this._timer);clearTimeout(this._routeTimer);
       if (this._end) {
         this._end.onended = null;
         this._end.stop();
@@ -1038,7 +1109,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       this._voices.clear();
     }
     _voice(t, from, to, startTime, nativeLoop) {
-      let a = Math.max(from, t.offset), b = Math.min(to, t.offset + t.duration);
+      let a = Math.max(from, t.offset,t.inAt??0), b = Math.min(to, t.offset + t.duration,t.outAt??Infinity);
       const ctx = this.ctx;
       a = Math.max(a, from + ctx.currentTime - startTime);
       if (b <= a) return;
@@ -1071,13 +1142,14 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       const stopAt=limit??(enabled?end:this.duration);
       this._running = true;
       this._when = ctx.currentTime + .018 + lead;
+      this._mix('all');
       const firstEnd = this._when + stopAt - this._at;
       const partial = [];
       for (const t of this.tracks) {
         // Native looping keeps ordinary full-length stems locked to the audio clock.
-        const full = enabled && t.offset <= start && t.offset + t.duration >= end;
+        const full = enabled && this._at>=start && (t.inAt??0)<=start && (t.outAt??Infinity)>=end && t.offset <= start && t.offset + t.duration >= end;
         this._voice(t, this._at, stopAt, this._when, full);
-        if (enabled && !full && t.offset < end && t.offset + t.duration > start) partial.push(t);
+        if (enabled && !full && Math.max(t.offset,t.inAt??0) < end && Math.min(t.offset + t.duration,t.outAt??Infinity) > start) partial.push(t);
       }
       if (!enabled) {
         const done = ctx.createConstantSource();
@@ -1428,8 +1500,8 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     for(const track of tracks){
       const buf=track?.buffer, rate=buf?.sampleRate;
       if(!(rate>=4000) || !buf.numberOfChannels) continue;
-      const offset=Number(track.offset)||0, begin=Math.max(0,Math.ceil((start-offset)*rate)),
-            last=Math.min(buf.length,Math.floor((end-offset)*rate));
+      const offset=Number(track.offset)||0, begin=Math.max(0,Math.ceil((Math.max(start,track.inAt??0)-offset)*rate)),
+            last=Math.min(buf.length,Math.floor((Math.min(end,track.outAt??Infinity)-offset)*rate));
       if(!(last-begin>=0.16*rate)) continue;
       const left=buf.getChannelData(0), right=buf.numberOfChannels>1?buf.getChannelData(1):left;
       const skip=Math.max(1,Math.round(rate/6000));
@@ -1487,12 +1559,158 @@ let draft={};
 let bpm=84,origin=0,selected=0,bars=[],notes={},demo=false,dirty=false,loop=false,busy=false;
 const len=()=>240/bpm, start=i=>origin+i*len(), at=()=>Math.floor((audio.time-origin)/len()+1e-6);
 const count=()=>Math.max(1,Math.ceil((audio.duration-origin-.025)/len()));
-const heard=t=>!t.mute&&t.volume>0&&(t.solo||!audio.tracks.some(s=>s.solo));
+// A is the original arrangement. Each B is one render, with one timing
+// correction for every file. Shared tracks keep their own mute/solo settings.
+const freshComparison=()=>({active:'A',selected:'',groups:[],favorites:[]});
+let comparison=freshComparison(),shownRoute='';
+const groupOf=id=>comparison.groups.find(g=>g.id===id);
+const currentB=()=>groupOf(comparison.selected);
+const defaultLane=t=>t.take||t.demoId===3||/(?:^|[\W_])(?:vocals?|vox|gesang)(?:$|[\W_])/i.test(t.source||t.name)?'both':'A';
+const lane=t=>t.lane||defaultLane(t);
+const isB=t=>/^B\d+$/.test(lane(t));
+const rangeText=g=>'T. '+g.first+'–'+g.last;
+const scope=()=>loop?{first:loopBar+1,last:loopLast()}:{first:1,last:count()};
+const validScope=g=>Number.isInteger(g.first)&&Number.isInteger(g.last)&&g.first>0&&g.first<=g.last&&g.last<=50000;
+const idForNewB=()=>{let i=1;while(groupOf('B'+i))i++;return 'B'+i};
+const labelFor=g=>g.id+' · '+g.name+' · '+rangeText(g);
+function validateComparison(p,invalid){
+ const c=p.comparison;
+ if(!c){
+  if(p.format==='acorder-workshop-3'||p.tracks.some(t=>t.lane!=null))invalid();
+  return
+ }
+ const str=(s,n)=>typeof s==='string'&&s.length<=n;
+ if(!['A','B'].includes(c.active)||!Array.isArray(c.groups)||c.groups.length>48||!Array.isArray(c.favorites)||c.favorites.length>500)invalid();
+ const ids=new Set();
+ for(const g of c.groups){
+  if(!g||!str(g.id,5)||!/^B[1-9]\d*$/.test(g.id)||ids.has(g.id)||!validScope(g)||!str(g.name,160)||!g.name||!str(g.style,160)||![0,1,2].includes(g.lead)||!Number.isFinite(g.fine)||Math.abs(g.fine)>5000||!Number.isFinite(g.tempo)||g.tempo<30||g.tempo>300||!Number.isFinite(g.volume)||g.volume<0||g.volume>1.5||!p.tracks.some(t=>t.lane===g.id))invalid();
+  ids.add(g.id)
+ }
+ if(c.groups.length?!ids.has(c.selected):(c.active!=='A'||c.selected!==''))invalid();
+ if(!p.tracks.some(t=>['A','both'].includes(t.lane)))invalid();
+ for(const t of p.tracks)if(!['A','both'].includes(t.lane)&&(!ids.has(t.lane)||!t.source)||t.take&&t.lane!=='both')invalid();
+ const seen=new Map();
+ for(const f of c.favorites){
+  if(!f||!validScope(f)||!str(f.name,160)||!f.name||!str(f.score,32)||!str(f.description,1024)||!str(f.raw,4096))invalid();
+  const key=rangeText(f), names=seen.get(key)||new Set();
+  if(names.size>=2||names.has(f.name.toUpperCase()))invalid();
+  names.add(f.name.toUpperCase());seen.set(key,names)
+ }
+}
+// Bounds live on the project clock. Original, uncut buffers are archived.
+function placement(g){
+ const a=start(g.first-1),delta=g.fine/1000;
+ return {offset:a+delta-g.lead*240/g.tempo,inAt:a+Math.max(0,delta),outAt:start(g.last)}
+}
+function placeAll(){
+ for(const t of audio.tracks)if(isB(t))Object.assign(t,placement(groupOf(t.lane)))
+}
+function endsAt(g){
+ if(!g)return 0;
+ const end=Math.min(audio.duration,start(g.last));
+ const until=Math.max(0,...audio.tracks.filter(t=>lane(t)===g.id).map(t=>t.offset+t.duration));
+ return until>end-.00005?end:until
+}
+function routeAt(time){
+ const g=currentB();
+ return comparison.active==='B'&&g&&time>=start(g.first-1)&&time<endsAt(g)?g.id:'A'
+}
+audio.routeEdges=()=>{
+ const g=currentB();
+ if(comparison.active!=='B'||!g||endsAt(g)<=start(g.first-1))return [];
+ return [start(g.first-1),endsAt(g)]
+};
+audio.route=time=>{
+ const id=routeAt(time),g=groupOf(id);
+ return t=>lane(t)==='both'?1:lane(t)===id?(g?.volume??1):0
+};
+function audibleAt(time){
+ const route=audio.route(time),solo=audio.tracks.some(t=>t.solo&&route(t)>0);
+ return t=>route(t)>0&&!t.mute&&t.volume>0&&(t.solo||!solo)
+}
+function tagLane(t){
+ if(!comparison.groups.length)return '';
+ const b=isB(t),both=lane(t)==='both';
+ return '<span class="lane '+(b?'b':both?'shared':'')+'" title="'+esc(b?labelFor(groupOf(t.lane)):both?'In A und B':'Original')+'">'+(both?'A+B':lane(t))+'</span>'
+}
+function routeSettings(t){
+ if(isB(t))return '<small>'+esc(labelFor(groupOf(t.lane)))+' · Den gemeinsamen Einsatz aller Spuren unter „Ausrichten“ ändern.</small>';
+ if(t.take)return '<small>Deine MIDI-Aufnahme spielt in beiden Varianten.</small>';
+ return '<label>Begleitung<select id="laneSelect"><option value="A">A · Original</option><option value="both" '+(lane(t)==='both'?'selected':'')+'>A+B · Immer mitspielen</option></select></label>'
+}
+function syncRoute(force=false){
+ const id=routeAt(audio.time),g=currentB();
+ if(!force&&id===shownRoute)return;
+ shownRoute=id;
+ const activeB=comparison.active==='B';
+ $('routeInfo').textContent=!g?'BiaB als WAV oder ZIP zum Original hinzufügen':
+  g.tempo!==bpm?'B mit '+g.tempo+' BPM · kein Timestretch':
+  g.first>count()?'Einsatz außerhalb des Songs · bitte ausrichten':
+  activeB&&id==='A'?'Außerhalb von B spielt A':(id==='A'?'A · Original':id+' · '+rangeText(g))+'   /   A+B spielt immer mit';
+ const audible=audibleAt(audio.time);
+ for(const t of audio.tracks)$('tr'+t.id)?.classList.toggle('off',!audible(t))
+}
+function paintBridge(){
+ const g=currentB();
+ $('compare').hidden=!g;
+ $('styles').textContent='Style-Favoriten'+(comparison.favorites.length?' · '+comparison.favorites.length:'');
+ if(g){
+  $('versions').innerHTML=comparison.groups.map(v=>'<option value="'+v.id+'">'+esc(labelFor(v))+'</option>').join('');
+  $('versions').value=g.id;$('versions').title=labelFor(g)+(g.style?' · '+g.style:'');
+  $('bLevel').value=Math.round(g.volume*100);$('bPct').textContent=$('bLevel').value+' %';
+  for(const [id,key] of [['original','A'],['arrangement','B']]){
+   const on=key===comparison.active;
+   $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on))
+  }
+ }
+ syncRoute(true)
+}
+function revealVersion(){
+ const t=audio.tracks.find(t=>lane(t)===(comparison.active==='B'?comparison.selected:'A'));
+ if(t){
+  const list=$('tracks'),tr=$('tr'+t.id);
+  if(tr)list.scrollTop=tr.offsetTop-list.offsetTop
+ }
+}
+function selectMix(mode,id=comparison.selected){
+ comparison.active=mode;comparison.selected=id;
+ audio._mix();paintBridge();mix();revealVersion();changed()
+}
+$('original').onclick=()=>selectMix('A');
+$('arrangement').onclick=()=>selectMix('B');
+$('versions').onchange=()=>selectMix('B',$('versions').value);
+$('bLevel').oninput=()=>{
+ currentB().volume=+$('bLevel').value/100;$('bPct').textContent=$('bLevel').value+' %';
+ audio._mix();syncRoute(true);changed()
+};
+function focusGroup(g){
+ if(!g||g.first>count()){say('Bitte den Einsatz unter „Ausrichten“ prüfen.');return}
+ const n=g.last-g.first+1;
+ selected=loopBar=g.first-1;
+ loop=[1,2,4,8].includes(n);
+ if(loop)$('looplen').value=String(n);
+ updateLoop();audio.seek(start(selected));grid();editor();tick();changed()
+}
+$('focusB').onclick=()=>focusGroup(currentB());
+function forgetEmptyGroups(){
+ comparison.groups=comparison.groups.filter(g=>audio.tracks.some(t=>t.lane===g.id));
+ if(!currentB()){comparison.active='A';comparison.selected=comparison.groups[0]?.id||''}
+}
+function checkTiming(g,durations){
+ const {offset,inAt,outAt}=placement(g),end=Math.min(outAt,audio.duration);
+ const longest=Math.max(...durations);
+ if(inAt>=end||durations.some(s=>s+offset<=inAt))throw Error('Kein nutzbares Audio im Zielbereich. Bitte Vorlauf und Takte prüfen.');
+ if(longest+offset<end-.08)return 'B endet '+(end-offset-longest).toFixed(2)+' s früher. Danach spielt A. Vorlauf und Tempo prüfen.';
+ if(longest+offset>end+.08)return 'B ist '+(longest+offset-end).toFixed(2)+' s länger. Das Ende liegt außerhalb des Bereichs. Vorlauf und automatisches Ending prüfen.';
+ return ''
+}
+
 const title=()=>$('title').value.trim()||'Ohne Titel';
 const changed=()=>{dirty=true};
 function btn(id,k,text){$(id).innerHTML=icon(k)+text}
 function resetGuess(){$('guesses').innerHTML='<small>Analysiert den gewählten Takt der hörbaren Spuren.</small>'}
 function render(){
+  placeAll();audio._mix();
   selected=clamp(selected,0,count()-1);
   while(bars.length<count())bars.push('');
   $('bpm').value=bpm;$('origin').value=+origin.toFixed(3);
@@ -1500,7 +1718,7 @@ function render(){
   $('summary').textContent=audio.tracks.length+' Spuren   ·   '+count()+' Takte   ·   4/4   ·   '+(gridInfo||(demo?'R&B  /  Neo-Soul':'Tempo und ersten Taktschlag prüfen'));
   $('end').textContent='/ '+fmt(audio.duration);
   $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · Für Akkorde zuerst Bass und Other gemeinsam solo hören.';
-  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread"><div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
+  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread">'+tagLane(t)+'<div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
   for(const t of audio.tracks){
     const tr=$('tr'+t.id);
     for(const k of ['mute','solo'])tr.querySelector('.'+k).onclick=()=>{audio.setTrack(t.id,{[k]:!t[k]});mix();changed()};
@@ -1508,12 +1726,13 @@ function render(){
     tr.querySelector('.opts').onclick=()=>trackPanel(t);
     if(t.take)tr.querySelector('.midfile').onclick=()=>exportPart(takeData(t));
   }
-  mix();draw();grid();editor();updateLoop();tick()
+  paintBridge();mix();draw();grid();editor();updateLoop();tick()
 }
 function mix(){
   if(!rec&&!processing&&Object.keys(draft).length){draft={};grid();if(!entryEdited)editor();tick()}
+  const audible=audibleAt(audio.time);
   for(const t of audio.tracks){
-    const tr=$('tr'+t.id); tr.classList.toggle('off',!heard(t));
+    const tr=$('tr'+t.id); tr.classList.toggle('off',!audible(t));
     for(const k of ['mute','solo']){
       const x=tr.querySelector('.'+k);x.classList.toggle('on',t[k]);x.setAttribute('aria-pressed',String(t[k]))
     }
@@ -1521,10 +1740,10 @@ function mix(){
   resetGuess()
 }
 function trackPanel(t){
-  dialog('Spur bearbeiten','<div class="stack mt"><label>Name<input id="rename" maxlength="160" value="'+esc(t.name)+'"></label>'+(t.take?'<label>Instrument für diese Aufnahme<select id="trackpreset">'+presetOptions(t.take.preset)+'</select></label><small>'+t.take.notes.length+' Noten · .mid exportiert diese Spur mit ihrem Versatz.</small>':'')+'<label>Versatz ab Dateianfang in Sekunden<input id="offset" type="number" step=".001" value="'+t.offset+'"></label><small>Positiv verzögert den Einsatz. Negative Werte kürzen den Anfang.</small><div class="spread wrap"><button id="del" '+(audio.tracks.length<2?'disabled':'')+'>Spur entfernen</button><button id="apply" class="primary">Übernehmen</button></div></div>');
+  dialog('Spur bearbeiten','<div class="stack mt"><label>Name<input id="rename" maxlength="160" value="'+esc(t.name)+'"></label>'+(t.take?'<label>Instrument für diese Aufnahme<select id="trackpreset">'+presetOptions(t.take.preset)+'</select></label><small>'+t.take.notes.length+' Noten · .mid exportiert diese Spur mit ihrem Versatz.</small>':'')+routeSettings(t)+(isB(t)?'':'<label>Versatz ab Dateianfang in Sekunden<input id="offset" type="number" step=".001" value="'+t.offset+'"></label><small>Positiv verzögert den Einsatz. Negative Werte kürzen den Anfang.</small>')+'<div class="spread wrap"><button id="del" '+(!isB(t)&&audio.tracks.filter(s=>!isB(s)).length<2?'disabled':'')+'>Spur entfernen</button><button id="apply" class="primary">Übernehmen</button></div></div>');
   $('apply').onclick=async()=>{
-    const offset=+$('offset').value;
-    if(!Number.isFinite(offset)||offset<=-t.duration||offset>1800){$('offset').focus();return}
+    const offset=isB(t)?t.offset:+$('offset').value;
+    if(!isB(t)&&(!Number.isFinite(offset)||offset<=-t.duration||offset>1800)){$('offset').focus();return}
     if(t.take&&$('trackpreset').value!==t.take.preset){
      const part={...t.take,preset:$('trackpreset').value};
      $('apply').disabled=true;$('del').disabled=true;$('close').hidden=true;busy=true;audio.pause();tick();
@@ -1532,9 +1751,10 @@ function trackPanel(t){
      catch(e){busy=false;$('close').hidden=false;issue(e);return}
      busy=false;$('close').hidden=false
     }
+    if(!isB(t)&&!t.take)t.lane=$('laneSelect').value;
     audio.setTrack(t.id,{name:$('rename').value.trim()||t.name,offset});$('modal').close();changed();resizeGrid()
   };
-  $('del').onclick=()=>{if(confirm('Diese Spur aus dem Projekt entfernen?')){audio.remove(t.id);$('modal').close();changed();resizeGrid()}}
+  $('del').onclick=()=>{if(confirm('Diese Spur aus dem Projekt entfernen?')){audio.remove(t.id);forgetEmptyGroups();$('modal').close();changed();resizeGrid()}}
 }
 function resizeGrid(){if(origin>=audio.duration-.025)origin=0;render()}
 $('resetMix').onclick=()=>{for(const t of audio.tracks)audio.setTrack(t.id,{mute:false,solo:false});mix();changed()};
@@ -1546,6 +1766,7 @@ function canvas(c,paint){
 function draw(){
  const dur=audio.duration;if(!dur)return;
  const ruler=$('rulercanvas');
+ $('ruler').style.marginRight=($('tracks').offsetWidth-$('tracks').clientWidth)+'px';
  function lines(ctx,w,h,num){
    const stride=Math.max(1,Math.ceil(43*dur/(w*len())));
    ctx.font='11px Segoe UI, sans-serif';
@@ -1561,7 +1782,9 @@ function draw(){
    lines(ctx,w,h,false);if(t.take){drawNotes(t,ctx,w,h,dur);return}const p=t.peaks,m=Math.max(...p,.008);
    ctx.fillStyle=colors[i%6];ctx.globalAlpha=.88;
    for(let x=0;x<w;x+=2){
-    let a=(x/w*dur-t.offset)/t.duration*p.length,b=((x+2)/w*dur-t.offset)/t.duration*p.length;
+    const left=Math.max(x/w*dur,t.inAt??0),right=Math.min((x+2)/w*dur,t.outAt??dur);
+    if(right<=left)continue;
+    let a=(left-t.offset)/t.duration*p.length,b=(right-t.offset)/t.duration*p.length;
     if(b<0||a>=p.length)continue;
     let v=0;for(let j=Math.max(0,Math.floor(a));j<Math.min(p.length,b);j++)v=Math.max(v,p[j]);
     const y=Math.max(.5,v/m*h*.41);ctx.fillRect(x,h/2-y,1.42,y*2)
@@ -1609,6 +1832,7 @@ function highlight(i,half){
  if(i===selected&&!entryEdited&&document.activeElement!==$('entry'))showChord(which)
 }
 function tick(track=false){
+ syncRoute();
  if(audio.playing!==lastPlaying){lastPlaying=audio.playing;btn('play',lastPlaying?'pause':'play','');$('play').setAttribute('aria-label',lastPlaying?'Pause':'Start')}
  const time=audio.time,barPos=(time-origin)/len()+1e-6,i=Math.floor(barPos);
  const editing=entryEdited||document.activeElement===$('entry')||document.activeElement===$('note');
@@ -1638,7 +1862,9 @@ $('looplen').onchange=()=>{
 
 function setTempo(b,o){
  if(!Number.isFinite(b)||b<30||b>300||o<0||!Number.isFinite(o)||o>audio.duration-.05){say('30–300 BPM und einen gültigen Startpunkt wählen.');$('bpm').value=bpm;$('origin').value=origin;return}
- gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();render();tick(true)
+ gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();
+ if(comparison.groups.length){placeAll();audio.seek(audio.time)}
+ render();tick(true)
 }
 $('bpm').onchange=()=>setTempo(+$('bpm').value,origin);
 $('origin').onchange=()=>setTempo(bpm,+$('origin').value);
@@ -1658,12 +1884,13 @@ $('timeline').onpointerdown=e=>{
  audio.seek(t);selectView(at());tick()
 };
 $('batch').onclick=()=>{
- const ts=audio.tracks.filter(heard);if(!ts.length){say('Bitte mindestens eine Spur hörbar schalten.');return}
+
  const page=Math.floor(selected/8)*8;
  let found=0,open=0;
  for(let i=page;i<Math.min(page+8,count());i++){
   if(bars[i])continue;
   open++;
+  const ts=audio.tracks.filter(audibleAt(start(i)));
   const g=ChordGuess.guess(ts,start(i),Math.min(start(i+1),audio.duration))[0];
   if(g){draft[i]=g.name;found++}
  }
@@ -1720,7 +1947,7 @@ $('ok').onclick=()=>{
  delete draft[selected];bars[selected]=c.map(a=>a.name).join(' ');changed();choose(selected+1);$('entry').select()
 };
 function guesses(){
- const ts=audio.tracks.filter(heard);if(!ts.length){say('Bitte mindestens eine Spur hörbar schalten.');return}
+ const ts=audio.tracks.filter(audibleAt(start(selected)));if(!ts.length){say('Bitte mindestens eine Spur hörbar schalten.');return}
  const a=start(selected),z=start(selected+1),m=(a+z)/2;
  const guess=(l,r)=>ChordGuess.guess(ts,l,Math.min(r,audio.duration));
  const gs=guess(a,z).map(x=>x.name),l=guess(a,m)[0],r=m<audio.duration?guess(m,z)[0]:null;
@@ -1839,7 +2066,7 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['preset','midiin','precount','open','save','help','load','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
+ for(const id of ['biabAdd','styles','original','arrangement','versions','editB','bLevel','focusB','preset','midiin','precount','open','save','help','load','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
@@ -1899,8 +2126,8 @@ async function endRecording(){
    recovery={...part,name,bpm,origin,title:title()};$('rescue').hidden=false;
    say('Wiedergabe konnte nicht vorbereitet werden. Bitte „MIDI retten“ wählen.');return
   }
-  const solo=audio.tracks.some(t=>t.solo);
-  const t=audio.addBuffer(buffer,name);t.take=part;
+  const recordBus=audio.route(r.from),solo=audio.tracks.some(t=>t.solo&&recordBus(t)>0);
+  const t=audio.addBuffer(buffer,name);t.take=part;t.lane='both';
   audio.setTrack(t.id,{solo,volume: +$('level').value/100||.84});changed();
   say(name+' · '+part.notes.length+' Noten. ▶ zum Anhören, .mid für den Export.')
  }finally{
@@ -2001,7 +2228,12 @@ $('bb').onclick=()=>{
  <label class="mt">Klangrichtung<select id="genre">${styleIdeas.map(([label],i)=>'<option value="'+i+'">'+esc(label)+'</option>').join('')}</select></label>
  <textarea id="styleText" aria-label="Suchtext für BiaB" rows="4" spellcheck="false"></textarea>
  <div class="spread"><button id="copyStyle">Suchtext kopieren</button><small id="styleStatus">Vorlage mit Projekttempo · anpassbar</small></div>
+ <hr><button class="compact" id="toStyles">3 · Treffer einfügen und Favoriten wählen</button>
  </div>`);
+ $('toStyles').onclick=()=>{
+  const r={first:+$('first').value,last:+$('last').value};
+  styleDialog(inProject(r)?r:scope())
+ };
  function fill(){
   const l=+$('first').value,r=+$('last').value;
   $('copy').textContent='Akkorde kopieren';$('rangeInfo').textContent='';
@@ -2057,7 +2289,7 @@ const replace=()=>!dirty||confirm('Projekt wechseln? Ungesicherte Änderungen ge
 const safeName=s=>s.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_').trim().slice(0,125)||'ACORDER';
 let pending=null, action='load', gridInfo='';
 function newProject(name,tempo=84,first=0,chords=[],ideas={},sel=0){
- panic();audio.clear();bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];draft={};gridInfo='';$('title').value=name;$('looplen').value='4'
+ panic();audio.clear();comparison=freshComparison();shownRoute='';bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];draft={};gridInfo='';$('title').value=name;$('looplen').value='4'
 }
 function startDemo(){
  const files=makeDemo();
@@ -2074,7 +2306,7 @@ $('modal').oncancel=e=>{if(busy)e.preventDefault()};
 function serialize(portable){
  const archive=[], tracks=audio.tracks.map((t,i)=>{
   const {name,offset,volume,mute,solo,source,demoId,take}=t;
-  const item={name,offset,volume,mute,solo,source,demoId,take};
+  const item={name,offset:isB(t)?0:offset,volume,mute,solo,source,demoId,take,lane:lane(t)};
   if(portable&&source){
    if(!t.file)throw Error('Die Originaldatei „'+source+'“ fehlt. Bitte zuerst als JSON sichern.');
    item.path='audio/'+pad(i+1)+'-'+source.replace(/[\\/:\x00-\x1f]/g,'_');
@@ -2082,7 +2314,7 @@ function serialize(portable){
   }
   return item
  });
- const p={format:'acorder-workshop-2',title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
+ const p={format:'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
   loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
  return {p,archive}
 }
@@ -2110,15 +2342,15 @@ async function saveProject(portable){
  }catch(e){if(busy)done();issue(e)}
 }
 $('save').onclick=()=>{
- dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Audio, MIDI-Einspielungen, Akkorde, Notizen und Einstellungen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
+ dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Originalspuren, MIDI-Einspielungen, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. Ab Version 0.4 öffnen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
  $('allin').onclick=()=>saveProject(true);$('lite').onclick=()=>saveProject(false)
 };
 function checkProject(p){
  function invalid(){throw Error('Ungültiges oder inkompatibles ACORDER-Projekt.')}
- if(!p||!['acorder-workshop-1','acorder-workshop-2'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
+ if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
  let total=0;
  for(const t of p.tracks){
-  if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>7200||!Number.isFinite(t.volume))invalid();
+  if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>18000||!Number.isFinite(t.volume))invalid();
   if(Number(t.take!=null)+Number(t.demoId!=null)+Number(t.source!=null)!==1)invalid();
   if(t.source!=null&&(typeof t.source!=='string'||!t.source))invalid();
   if(t.demoId!=null&&![0,1,2,3].includes(t.demoId))invalid();
@@ -2128,6 +2360,7 @@ function checkProject(p){
    for(const n of a.notes)if(!n||!Number.isInteger(n.note)||n.note<0||n.note>127||!Number.isInteger(n.velocity)||n.velocity<1||n.velocity>127||!Number.isFinite(n.start)||!Number.isFinite(n.end)||n.start<0||n.end<=n.start||n.end>a.duration+.001)invalid()
   }
  }
+ validateComparison(p,invalid);
  return p
 }
 async function readManifest(f){
@@ -2153,14 +2386,22 @@ $('proj').onchange=async()=>{
 $('files').onchange=()=>{if($('files').files.length)return importTracks(Array.from($('files').files),action)};
 const audioExt=/\.(?:wav|wave|mp3|m4a|aac|mp4|flac|ogg|opus|oga|webm|aif|aiff)$/i;
 const isZip=name=>/\.(?:zip|acorder)$/i.test(name);
-async function importTracks(files,mode){
+async function importTracks(files,mode,group=null){
  if(busy||rec||processing)return;
- const restoring=mode==='restore', add=mode==='add';
+ const restoring=mode==='restore', add=mode==='add'||mode==='biab';
  let p=restoring?pending:null;
  let info='';
  work('Spuren vorbereiten');
  try{
   let embedded=null, raw=[], zipName='';
+  if(group){
+   const selectedFiles=[];
+   for(const e of files){
+    $('reading').textContent='BiaB · '+e.name;
+    selectedFiles.push(await e.file())
+   }
+   files=selectedFiles
+  }
   for(const f of files){
    if(!isZip(f.name)){raw.push(f);continue}
    $('reading').textContent='Archiv prüfen · '+f.name;
@@ -2179,6 +2420,7 @@ async function importTracks(files,mode){
    }
   }
   if(!p&&!raw.length)throw Error('Keine unterstützten Audiodateien im ZIP gefunden.');
+  if(!embedded&&raw.reduce((n,f)=>n+f.size,add?audio.tracks.reduce((n,t)=>n+(t.file?.size||0),0):0)>1008*1024*1024)throw Error('Bitte weniger Audiodaten für das Komplettprojekt wählen.');
   if(!embedded&&new Set(raw.map(x=>x.name)).size!==raw.length)throw Error('Gleichnamige Dateien bitte vorab umbenennen.');
   if(!p&&raw.length+(add?audio.tracks.length:0)>48)throw Error('Höchstens 48 Spuren laden.');
   const list=p?p.tracks:raw.map(f=>{
@@ -2186,7 +2428,7 @@ async function importTracks(files,mode){
    return {name:simple?name[0].toUpperCase()+name.slice(1).toLowerCase():name,source:f.name,volume:add?.65:raw.length===1?.83:.61,offset:0}
   });
   const arr=[],demoFiles=p&&list.some(t=>t.demoId!=null)?makeDemo():null;
-  let bytes=0;
+  let bytes=add?audio.tracks.reduce((n,t)=>n+t.buffer.length*t.buffer.numberOfChannels*4,0):0;
   for(const t of list){
    $('reading').textContent=(arr.length+1)+' / '+list.length+'  ·  '+t.name;
    let buffer,file;
@@ -2207,6 +2449,7 @@ async function importTracks(files,mode){
    if(!buffer.length||buffer.duration<.005||buffer.duration>9001||buffer.duration+(t.offset||0)<=0)throw Error('Ungültige Spurlänge oder ungültiger Versatz.');
    arr.push({buffer,t,file})
   }
+  if(group)info=checkTiming(group,arr.map(a=>a.buffer.duration));
   let estimate=null;
   if(!p&&!add){
    $('reading').textContent='Tempo und Taktbeginn schätzen …';
@@ -2216,7 +2459,7 @@ async function importTracks(files,mode){
   // Keep the active project intact until the entire import has decoded.
   if(p){
    newProject(p.title,p.bpm,p.origin,p.bars,p.notes&&typeof p.notes==='object'?p.notes:{},Number.isInteger(p.selected)?p.selected:0);
-   demo=!!demoFiles;
+   demo=!!demoFiles;comparison=p.comparison||freshComparison();
    $('looplen').value=[1,2,4,8].includes(p.looplen)?String(p.looplen):'4';loop=p.loop===true;
    if(typeof p.preset==='string'&&Object.hasOwn(Timbres.names,p.preset))$('preset').value=p.preset;
    if(Number.isFinite(p.level))$('level').value=clamp(p.level,0,150);
@@ -2227,15 +2470,25 @@ async function importTracks(files,mode){
    gridInfo=estimate?(estimate.reliable?'Taktanfang geschätzt':'Tempo unsicher · mit Tap prüfen'):'90 BPM als Startwert · mit Tap prüfen';
    info=gridInfo+' · '+bpm+' BPM · '+origin+' s'
   }
+  if(group){
+   comparison.groups.push(group);comparison.selected=group.id;comparison.active='B'
+  }
   for(const {buffer,t,file} of arr){
    const tr=audio.addBuffer(buffer,t.name);
    tr.source=t.source;tr.demoId=t.demoId;tr.file=file;tr.take=t.take;
-   audio.setTrack(tr.id,t)
+   tr.lane=group?.id??t.lane??(add?'both':defaultLane(tr));
+   if(isB(tr))Object.assign(tr,placement(groupOf(tr.lane)));
+   audio.setTrack(tr.id,{...t,offset:isB(tr)?tr.offset:t.offset})
   }
-  pending=null;if(!p)changed();resizeGrid();if(p)audio.seek(start(selected));tick();done();
+  pending=null;if(!p)changed();if(!add)$('tracks').scrollTop=0;resizeGrid();if(p){audio.seek(start(selected));revealVersion()}
+  if(group){
+   focusGroup(group);revealVersion();
+   if(!info)info=group.id+' · '+arr.length+' '+(arr.length===1?'Spur':'Spuren')+' ab Takt '+group.first+' · Mit A und B vergleichen.'
+  }
+  tick();done();
   if(!p&&!add&&zipName&&estimate?.reliable){$('batch').click()}
   if(info)say(info);
-  if(add)say('Spur ab Dateianfang hinzugefügt. Über ••• kannst du sie verschieben.')
+  if(add&&!group)say('Spur ab Dateianfang hinzugefügt. Über ••• kannst du sie verschieben.')
  }catch(e){done();issue(e)}
 }
 $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
@@ -2246,11 +2499,220 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
  '<p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
  '<p><strong>6 · Akkorde.</strong> Bass und Other mit S solo schalten. „Seite schätzen“ füllt offene Takte probeweise. Gelbe Schätzungen prüfen und mit ✓ eintragen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
- '<p><strong>7 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
+ '<p><strong>7 · BiaB vergleichen.</strong> Loop setzen und Akkorde über „BiaB-Text“ kopieren. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
+ '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ springt dorthin und wiederholt 1, 2, 4 oder 8 Takte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
+ '<p><strong>8 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
 
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&rec&&!e.repeat){e.preventDefault();endRecording();return}if(e.code==='Space'&&!e.repeat&&!$('modal').open&&!e.target.closest('input,select,textarea')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();$('play').click()}});
 window.addEventListener('beforeunload',e=>{if(dirty||rec||processing||recovery){e.preventDefault();e.returnValue=''}});
 window.addEventListener('resize',draw);
+// Band-in-a-Box AI Style Search: Style, Long Name, Score, Reason (TSV).
+function parseStyles(raw){
+ if(typeof raw!=='string') return [];
+ const styles=[],seen=new Set();
+ const file=/\.sty$/i,number=/^(?:100(?:[.,]0+)?|\d{1,2}(?:[.,]\d+)?)\s*(?:%|\/\s*100)?$/;
+ let header=null;
+ const rows=raw.slice(0,262144).replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+ if(raw.length>262144) rows.pop(); // discard a potentially cut-off last row
+ for(const row of rows){
+  if(styles.length>=100) break;
+  if(!row.trim() || row.length>4096) continue;
+  const cells=row.split('\t').map(s=>s.trim().replace(/^"(.*)"$/,(_,v)=>v.replace(/""/g,'"')).trim());
+  const labels=cells.map(s=>s.toLowerCase().replace(/[^a-zäöüß#]/g,''));
+  const nameCol=labels.findIndex(s=>/^(?:style|stil|name|filename|dateiname|(?:style|stil)(?:name|filename|dateiname|datei))$/.test(s));
+  const longCol=labels.findIndex(s=>/^(?:longname|longstylename|langname|langername|vollständigername)$/.test(s));
+  const scoreCol=labels.findIndex(s=>/^(?:score|match(?:score)?|rating|übereinstimmung|treffer(?:quote)?|passgenauigkeit|bewertung|punkte|punktzahl|relevanz|ähnlichkeit)$/.test(s));
+  const reason=labels.some(s=>/^(?:reason|description|explanation|memo|grund|begründung|beschreibung|erklärung)$/.test(s));
+  if((nameCol>=0 || longCol>=0) && (scoreCol>=0 || reason || (nameCol>=0 && longCol>=0))){
+   header={name:nameCol>=0?nameCol:longCol,score:scoreCol,rank:labels.findIndex(s=>/^(?:#|nr|rank|rang|platz|position)$/.test(s))};
+   continue;
+  }
+  const layout=cells.length>1 ? header : null;
+  let rank=layout?.rank??-1,score=layout?.score??-1;
+  if(!header && cells.length>1){
+   if(/^#\s*\d+\.?$|^\d+\.$/.test(cells[0]) || (/^\d+$/.test(cells[0]) && cells.slice(1).some(s=>number.test(s)))) rank=0;
+   score=cells.findIndex(s=>number.test(s) && /[%/]/.test(s));
+   if(score<0) score=cells.findIndex((s,i)=>i!==rank && number.test(s));
+  }
+  let index=cells.findIndex(s=>file.test(s));
+  if(index<0 && layout && cells[layout.name]) index=layout.name;
+  if(index<0) index=cells.findIndex((s,i)=>s && i!==score && i!==rank);
+  if(index<0) continue;
+  const name=cells[index].slice(0,160),key=name.replace(file,'').replace(/\s+/g,' ').toUpperCase();
+  if(!key || seen.has(key)) continue;
+  seen.add(key);
+  const description=cells.filter((s,i)=>s && i!==index && i!==score && i!==rank).join(' · ').slice(0,1024);
+  styles.push({name,score:index===score?'':(cells[score]||'').slice(0,32),description,raw:row});
+ }
+ return styles;
+}
+
+const rangeFields=g=>`<div class="row wrap">
+ <label>Von Takt<input id="bFrom" type="number" min="1" max="${count()}" value="${g.first}"></label>
+ <label>Bis Takt<input id="bTo" type="number" min="1" max="${count()}" value="${g.last}"></label>
+ <button class="compact" id="wholeSong">Ganzer Song</button>
+ <button class="compact" id="loopScope" ${loop?'':'hidden'}>Loop</button></div>`;
+const fieldScope=()=>({first:+$('bFrom').value,last:+$('bTo').value});
+const inProject=g=>validScope(g)&&g.last<=count();
+const sameRange=(f,r)=>f.first===r.first&&f.last===r.last;
+const favoritesIn=r=>comparison.favorites.filter(f=>sameRange(f,r));
+function bindRange(update){
+ const use=g=>{$('bFrom').value=g.first;$('bTo').value=g.last;update()};
+ $('bFrom').oninput=$('bTo').oninput=update;
+ $('wholeSong').onclick=()=>use({first:1,last:count()});
+ $('loopScope').onclick=()=>use(scope())
+}
+function styleDialog(initial=scope()){
+ dialog('BiaB · Style-Favoriten',`<div class="stack mt bridgeForm">
+ ${rangeFields(initial)}
+ <small>Pro Bereich zwei Favoriten mit ★ markieren. Gespeicherte Bereiche lassen sich hier erneut öffnen.</small>
+ <select id="styleRanges" aria-label="Gespeicherte Bereiche"></select>
+ <label>Treffer aus der KI-Suche in BiaB
+ <textarea id="styleInput" rows="3" maxlength="262144" placeholder="Treffer in BiaB kopieren und hier mit Strg + V einfügen. Auch einzelne Style-Namen sind möglich."></textarea></label>
+ <div class="spread wrap"><strong id="styleCount"></strong><button class="compact" id="styImport">BiaB-Spuren hinzufügen</button></div>
+ <div class="warning" id="styleError" role="status"></div>
+ <div id="styleList" class="choices"></div>
+ <small>Beim Sichern des Projekts werden die markierten Treffer mit Beschreibung und Wertung übernommen.</small>
+ </div>`);
+ let rows=[];
+ function show(){
+  const r=fieldScope(),valid=inProject(r),favorites=favoritesIn(r);
+  const ranges=[...new Map(comparison.favorites.map(f=>[rangeText(f),f])).values()];
+  $('styleRanges').innerHTML='<option value="">Gespeicherte Bereiche …</option>'+ranges.map((f,i)=>'<option value="'+i+'">'+rangeText(f)+' · '+esc(favoritesIn(f).map(v=>v.name).join(' / '))+'</option>').join('');
+  $('styleRanges').hidden=!ranges.length;
+  $('styleRanges').onchange=()=>{
+   if($('styleRanges').value==='')return;
+   const f=ranges[+$('styleRanges').value];
+   $('bFrom').value=f.first;$('bTo').value=f.last;show()
+  };
+  $('styImport').disabled=!valid;
+  $('styleError').textContent=!valid?'Bitte gültige Takte wählen.':$('styleInput').value.trim()&&!rows.length?'Keine Treffer erkannt. Bitte einen Style-Namen pro Zeile einfügen.':'';
+  $('styleCount').textContent=valid?rangeText(r)+' · '+favorites.length+' von 2 ★':'';
+  const all=[...favorites,...rows.filter(f=>!favorites.some(v=>v.name.toUpperCase()===f.name.toUpperCase()))];
+  $('styleList').innerHTML=all.map((f,i)=>{
+   const on=i<favorites.length;
+   return '<div class="choice"><button class="favorite '+(on?'on':'')+'" aria-pressed="'+on+'" aria-label="'+esc(f.name)+' als Favorit" '+(!valid?'disabled':'')+'>'+(on?'★':'☆')+'</button><div><strong>'+esc(f.name)+(f.score?' · '+esc(f.score):'')+'</strong><br><small>'+esc(f.description)+'</small></div></div>'
+  }).join('');
+  $('styleList').querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{
+   const f=all[i];
+   if(i<favorites.length)comparison.favorites.splice(comparison.favorites.indexOf(f),1);
+   else if(favorites.length>=2){$('styleError').textContent='Zuerst einen der beiden Sterne abwählen.';return}
+   else if(comparison.favorites.length>=500){$('styleError').textContent='Bitte zuerst einen Favoriten entfernen.';return}
+   else comparison.favorites.push({...f,...r});
+   changed();paintBridge();show()
+  })
+ }
+ $('styleInput').oninput=()=>{rows=parseStyles($('styleInput').value);show()};
+ $('styImport').onclick=()=>groupDialog(null,fieldScope());
+ bindRange(show);show()
+}
+$('styles').onclick=()=>styleDialog();
+async function listSources(files){
+ const entries=[];
+ for(const file of files){
+  if(/\.zip$/i.test(file.name)){
+   const index=await Archive.open(file);
+   if(index.some(e=>e.name==='project.json'))throw Error('Ein ACORDER-Projekt bitte über „Öffnen“ laden.');
+   for(const e of index)if(audioExt.test(e.name)&&!/(^|\/)(__MACOSX|\.)/.test(e.name))entries.push(e)
+  }else if(audioExt.test(file.name))entries.push({name:file.name,size:file.size,file:async()=>file})
+ }
+ if(!entries.length)throw Error('Bitte BiaB als Audio exportieren und die WAV-Dateien oder das ZIP wählen. MIDI, SGU und MGU enthalten keine Audiospuren.');
+ return entries
+}
+function groupDialog(existing=null,initial=scope()){
+ if(busy||rec||processing)return;
+ const g=existing||{...initial,id:idForNewB(),lead:0,fine:0,tempo:bpm,volume:1,name:'',style:''};
+ const oldTracks=audio.tracks.filter(t=>lane(t)===g.id);
+ dialog(existing?g.id+' · BiaB ausrichten':'BiaB-Spuren hinzufügen',`<div class="stack mt bridgeForm">
+ ${existing?'<small>'+oldTracks.length+' Spuren · '+g.tempo+' BPM · Originaldateien bleiben erhalten</small>':`
+ <details><summary>So exportierst du in Band-in-a-Box</summary>
+ <p>Bei ${bpm} BPM in 4/4 den Bereich einmal spielen lassen. In „Audio → Export Song as Audio File“ WAV wählen. Für Einzelspuren „One file per track“ einschalten, „Include Mix“ und beide Lead-ins ausschalten. Alternativ nur den Mix verwenden. Stille am Anfang beibehalten.</p></details>
+ <label>Einzelspuren gemeinsam oder einen Mix wählen
+ <input id="bFiles" type="file" accept=".wav,.wave,.flac,.aiff,.aif,.mp3,.m4a,.zip,audio/*" multiple></label>
+ <div id="bFilesList" class="choices"></div>`}
+ ${rangeFields(g)}
+ <small id="spanInfo"></small>
+ <div class="row wrap">
+ <label>Vorlauf überspringen<select id="bLead"><option value="0">Keiner</option><option value="1">1 Takt</option><option value="2">2 Takte</option></select></label>
+ <label>Versatz in ms<input type="number" min="-5000" max="5000" step="1" value="${g.fine}" id="bFine"></label>
+ <button id="earlier" class="compact">−10 ms</button><button id="later" class="compact">+10 ms</button></div>
+ <small>Negativ kürzt den Einsatz, positiv lässt am Anfang eine Pause. Alle Spuren verschieben sich gemeinsam. Das Tempo bleibt unverändert.</small>
+ <label id="styleLabel">Style aus den Favoriten<select id="bStyle"></select></label>
+ <label>Name dieser Version<input id="bName" maxlength="160" placeholder="z. B. Soul mit Gitarre" value="${esc(g.name)}"></label>
+ <div class="warning" id="bError" role="status"></div>
+ <div class="spread wrap">${existing?'<button id="removeB">Version entfernen</button>':'<small>Die Originalspuren bleiben erhalten.</small>'}
+ <button id="importB" class="primary" ${existing?'':'disabled'}>${existing?'Übernehmen':'Als B einsetzen'}</button></div>
+ </div>`);
+ $('bLead').value=String(g.lead);
+ let entries=[],revision=0,style=g.style;
+ const error=$('bError'),submit=$('importB');
+ const collect=()=>({...g,...fieldScope(),lead:+$('bLead').value,fine:+$('bFine').value,style,name:$('bName').value.trim()||style||'BiaB'});
+ function preview(){
+  const r=collect(),valid=inProject(r);
+  const choices=new Set(favoritesIn(r).map(f=>f.name));
+  if(g.style)choices.add(g.style);
+  if(!choices.has(style))style='';
+  $('bStyle').innerHTML='<option value="">Ohne Zuordnung</option>'+[...choices].map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('');
+  $('bStyle').value=style;$('styleLabel').hidden=!choices.size;
+  $('spanInfo').textContent=valid?rangeText(r)+' · ab '+start(r.first-1).toFixed(3)+' s · '+((r.last-r.first+1)*len()).toFixed(3)+' s bei '+bpm+' BPM · Vorlauf '+(r.lead*240/r.tempo).toFixed(3)+' s':'Bitte gültigen Bereich wählen.';
+  if(existing&&valid){
+   try{error.textContent=checkTiming(r,oldTracks.map(t=>t.duration))||(r.tempo!==bpm?'Der Export hat '+r.tempo+' BPM. Für das neue Tempo erneut exportieren.':'')}
+   catch(e){error.textContent=e.message}
+  }
+ }
+ bindRange(preview);$('bLead').onchange=$('bFine').oninput=preview;
+ $('earlier').onclick=$('later').onclick=e=>{$('bFine').value=clamp(+$('bFine').value+(e.currentTarget.id==='later'?10:-10),-5000,5000);preview()};
+ $('bStyle').onchange=()=>{style=$('bStyle').value};
+ preview();
+ if(!existing)$('bFiles').onchange=async()=>{
+  const n=++revision,files=Array.from($('bFiles').files);
+  const list=$('bFilesList');
+  submit.disabled=true;list.innerHTML='';error.textContent='Dateien prüfen …';
+  try{
+   const items=await listSources(files);
+   if(revision!==n)return;
+   entries=items;
+   const mix=/\b(mix|master|full mix|stereo mix|summe)\b/i;
+   const mixFlags=entries.map(e=>mix.test(e.name.split('/').pop().replace(/[_-]/g,' ')));
+   list.innerHTML=entries.map((e,i)=>{
+    const exclude=mixFlags[i]&&!mixFlags.every(Boolean);
+    return '<label class="choice"><input class="checked" type="checkbox" '+(exclude?'':'checked')+'>'+esc(e.name)+'</label>'
+   }).join('');
+   error.textContent=entries.length>1?'Auswahl prüfen. Den Gesamtmix bei Einzelspuren abwählen.':'';
+   submit.disabled=false
+  }catch(e){if(n===revision)error.textContent=e.message}
+ };
+ if(existing)$('removeB').onclick=()=>{
+  if(!confirm('Diese BiaB-Version mit allen zugehörigen Spuren aus dem Projekt entfernen?'))return;
+  audio.pause();for(const t of oldTracks)audio.remove(t.id);
+  forgetEmptyGroups();$('modal').close();changed();resizeGrid()
+ };
+ submit.onclick=async()=>{
+  const r=collect();
+  try{
+   if(!inProject(r))throw Error('Bitte einen gültigen Taktbereich wählen.');
+   if(!Number.isFinite(r.fine)||Math.abs(r.fine)>5000)throw Error('Bitte zwischen −5000 und +5000 ms wählen.');
+   if(existing){
+    const warning=checkTiming(r,oldTracks.map(t=>t.duration));
+    const pos=audio.time;
+    const moved=!sameRange(g,r);
+    Object.assign(existing,r);placeAll();audio.seek(pos);audio._mix();$('modal').close();changed();render();
+    if(moved)focusGroup(existing);
+    if(warning)say(warning);
+    return
+   }
+   const picks=Array.from($('bFilesList').querySelectorAll('input')).map((box,i)=>box.checked?entries[i]:null).filter(Boolean);
+   if(!picks.length)throw Error('Bitte mindestens eine Audiospur wählen.');
+   if(picks.length+audio.tracks.length>48)throw Error('Höchstens 48 Spuren insgesamt. Bitte weniger wählen.');
+   const total=audio.tracks.reduce((n,t)=>n+(t.file?.size||0),0)+picks.reduce((n,e)=>n+e.size,0);
+   if(total>1008*1024*1024)throw Error('Das Komplettprojekt würde zu groß. Bitte weniger Spuren oder nur den Mix wählen.');
+   return await importTracks(picks,'biab',r)
+  }catch(e){error.textContent=e.message}
+ }
+}
+$('biabAdd').onclick=()=>groupDialog();
+$('editB').onclick=()=>groupDialog(currentB());
+
 keyboard();level();startDemo();frame()
 })();
 </script></body></html>
