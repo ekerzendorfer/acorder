@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.5d</title>
+<title>ACORDER PRO · Hörwerkstatt 0.5e</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -68,7 +68,7 @@ section,aside,dialog{background:var(--card);border:1px solid var(--line);border-
 .footer{padding:10px 17px;border-top:1px solid var(--line);background:#1b1f27;flex-wrap:wrap}
 .lower{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
 .gridbox,aside{padding:18px 20px}
-#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:17px 0}
+#bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:17px 0}
 .bar{background:#222833;min-height:84px;position:relative;flex-direction:column;align-items:stretch;gap:5px;padding:9px 12px;overflow:hidden;border-radius:9px}
 .bar.selected{background:#213835;border:1.5px solid var(--mint)}
 .bar small{font-size:11px;display:flex;justify-content:space-between}
@@ -102,7 +102,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 @media(min-width:1500px){.strip{height:72px;padding-block:10px}.bar{min-height:98px}.lower{grid-template-columns:minmax(0,1fr) 392px}}
 @media(max-width:1120px){.lower{grid-template-columns:minmax(0,1fr) 310px}:root{--track:185px}.transport{gap:12px}header small{display:none}.group{flex-wrap:wrap}.gridbox,aside{padding:14px}.sep{display:none}}
 @media(max-width:850px){.lower{grid-template-columns:1fr}.logo{font-size:15px}.wide{display:none}header{height:auto;min-height:60px;flex-wrap:wrap;padding:9px 3%}.row{gap:6px}main{margin-top:14px}.transport{padding:12px}#title{width:90vw}.project{flex-wrap:wrap}.bar{padding:6px}.track .strip{padding-left:7px}:root{--track:154px}.footer{gap:8px}#piano{max-width:460px}}
-@media(max-width:500px){#bars{grid-template-columns:repeat(2,1fr)}.bar{min-height:68px}button{padding:8px}.gridbox,aside{padding:12px}.compact{padding:6px 8px}#timeline{font-size:11px}.transport .row{flex-wrap:wrap}:root{--track:135px}.strip .row{gap:3px}.strip input{margin:0 0 0 5px}main{width:96%}}
+@media(max-width:500px){#bars{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{min-height:68px}button{padding:8px}.gridbox,aside{padding:12px}.compact{padding:6px 8px}#timeline{font-size:11px}.transport .row{flex-wrap:wrap}:root{--track:135px}.strip .row{gap:3px}.strip input{margin:0 0 0 5px}main{width:96%}}
 @media print{body{background:white;color:black}header,main,dialog,#toast{display:none!important}#paper{display:block}#paper>div{display:grid;grid-template-columns:repeat(4,1fr)}#paper article{break-inside:avoid;border:1px solid #888;padding:12px;font-size:21px;overflow-wrap:anywhere}#paper h1{font-size:26px}#paper p{font-size:12px;color:#444;margin:0 0 4px}}
 
 #cliptrack{min-width:0;width:100%}#instrument{padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#202630}
@@ -227,7 +227,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 #acceptGroup button:not(.ghost):hover:enabled{background:#52432c}
 #undoAccept{color:var(--mint)}
 #sheetHeading{row-gap:7px}
-#bars .hyp small span{color:var(--sun);font-weight:500;letter-spacing:.03em}
+#bars .hyp small span:last-child{color:var(--sun);font-weight:500;letter-spacing:.03em}
 
 #draft.empty{color:var(--sub)}
 #scanProgress{display:block;width:100%;height:10px;accent-color:var(--mint);margin:12px 0}
@@ -282,10 +282,58 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 .gainBox progress{accent-color:var(--mint);width:100%}
 @media(max-width:850px){.strip .row{gap:3px}.strip .row button{width:20px}.strip .row input{margin:0 0 0 3px}}
 @media(max-width:500px){:root{--track:142px}.track .strip .row{gap:2px}.gainBox{width:min(420px,76vw)}}
+/* Song form. Section names and explicit accompaniment markers are separate. */
+#formTools{margin:12px 0 0;gap:8px;align-items:center;min-width:0}
+#songForm{border-color:#426c63;color:var(--mint);background:#1c302e}
+#songForm:hover{background:#23443c}
+#formNow{flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#formLoop{font-size:12px}
+#formRail{display:flex;position:relative;max-width:100%;margin:8px 0 0;overflow-x:auto;gap:5px;padding:3px 2px 6px;scrollbar-width:thin;scrollbar-color:#58697a #171b22}
+#formRail:not([hidden])~#bars{margin-top:7px}
+.formJump{display:flex;flex-direction:column;flex:1 0 auto;align-items:start;gap:1px;padding:6px 10px 6px 9px;border-left:3px solid var(--tone);background:#202630;min-width:76px;max-width:210px}
+.formJump b{font-weight:600;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px}
+.formJump small{font-weight:400;font-size:11px}
+.formJump:hover{background:#313d4d}
+.formJump.active{background:#303943;box-shadow:inset 0 0 0 1px var(--tone)}
+.formJump.active b,.formJump.active small{color:var(--tone)}
+.formNameTag{font-size:11px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tone)}
+.bar small{align-items:center;gap:4px;line-height:1.35}
+.bar small>span:last-child{margin-left:auto;white-space:nowrap}
+.partBadge{color:#8fceff;border:1px solid #47779c;border-radius:4px;font-size:11px;line-height:14px;min-width:16px;display:inline-block;text-align:center;background:#152733;flex-shrink:0}
+.partBadge.partB{color:#ffd096;border-color:#946a3b;background:#34291f}
+#modal:has(#formEdit){width:min(624px,96vw);max-width:96vw;max-height:94dvh;padding:20px}
+#formEdit{gap:12px}
+#formEdit p{margin:0;font-size:13px}
+#formEdit .formCols,.formRow{display:grid;grid-template-columns:74px 46px minmax(0,1fr) 92px 32px;align-items:center;gap:7px}
+#formList{max-height:clamp(128px,42vh,520px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58697a #171b22;overscroll-behavior:contain}
+#formEdit .formCols{padding:0 6px 5px;color:var(--sub);font-size:12px}
+.formRow{border-top:1px solid var(--line);padding:6px}
+.formRow.here{background:#20332f}
+.formRow input,.formRow select{width:100%;min-width:0;font-size:13px;padding:7px}
+.formRow .formPart{color:#cadaee}
+.formRow .formRemove{font-size:17px;padding:4px 6px;color:#ffb6a6}
+.formEnd{font-size:13px;color:var(--sub)}
+#formAlert{color:var(--sun)}
+#formAlert:empty{display:none}
+#formStat{font-size:12px;color:var(--mint)}
+#biabSteps .partOptions{display:grid;gap:6px}
+#biabSteps .partOptions label{display:flex;align-items:center;gap:6px;font-size:13px}
+#biabSteps .partOptions input{width:auto;margin:0;accent-color:var(--mint)}
+#partPreview{overflow-wrap:anywhere;max-height:70px;overflow-y:auto}
+#biabSteps .pickSection{gap:5px}
+#biabSteps .pickSection button{padding:5px 8px;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:520px){
+ #modal:has(#formEdit){padding:14px}
+ #formEdit .formCols,.formRow{grid-template-columns:52px 25px minmax(0,1fr) 62px 25px;gap:4px;padding-inline:1px}
+ .formRow input,.formRow select{padding-inline:3px}
+ #formNow{flex-basis:100%;order:3}
+ #formTools{justify-content:space-between}
+ #formLoop{padding-inline:6px}
+}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5d</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5e</small></div>
 <div class="row wrap actions"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -333,6 +381,12 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 <section class="gridbox">
 <div class="spread wrap" id="sheetHeading"><div class="row wrap"><h2>Akkordblatt</h2><span class="pill" id="filled" title="Bestätigte Takte im Song"></span><button class="compact" id="songGuess" data-i="wave" title="Offene Takte im ganzen Song aus der hörbaren Begleitung schätzen">Song schätzen</button><button class="compact" id="batch" title="Offene Takte dieser Seite mit allen hörbaren Spuren neu schätzen">Seite schätzen</button><button class="compact" id="midiCheck">MIDI prüfen</button></div><div class="row"><button class="ghost compact" id="prev" aria-label="Vorige Takte" data-i="left"></button><span class="small" id="page"></span><button class="ghost compact" id="next" aria-label="Nächste Takte" data-i="right"></button></div></div>
 <small id="midiInfo" hidden></small>
+<div id="formTools" class="row wrap">
+ <button class="compact" id="songForm" aria-haspopup="dialog" data-i="edit">Songform</button>
+ <small id="formNow"></small>
+ <button class="compact" id="formLoop" data-i="loop" hidden>Abschnitt als Loop</button>
+</div>
+<div id="formRail" role="navigation" aria-label="Zu einem Songabschnitt springen" hidden></div>
 <div id="bars"></div><p class="small" id="draft" role="status" hidden></p>
 <div id="acceptGroup" class="row wrap" hidden>
  <button class="compact" id="acceptPage" title="Nur gelbe Vorschläge der sichtbaren Seite eintragen">Seite übernehmen</button>
@@ -340,7 +394,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  <button class="compact ghost" id="undoAccept" title="Letzte Sammelübernahme rückgängig machen" hidden>Rückgängig</button>
 </div>
 <div class="spread wrap"><button class="compact on" id="follow" aria-pressed="true">Mitlaufen an</button><div class="row wrap"><button id="paste" class="compact" data-i="edit">Mehrere Takte</button><button id="print" class="compact" data-i="print">Drucken</button><button id="bb" class="compact">BiaB-Text</button><button id="mid" class="compact" data-i="down">MIDI für Live</button></div></div>
-<hr><label class="small" for="note">Meine Idee für diesen Abschnitt</label><textarea class="mt" rows="2" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300"></textarea>
+<hr><label class="small" for="note">Meine Idee für diese Seite</label><textarea class="mt" rows="2" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300"></textarea>
 </section>
 <aside>
 <div class="spread"><h2 id="editor"></h2><button id="hear" class="ghost compact" data-i="speaker">Vorspielen</button></div>
@@ -1576,15 +1630,18 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       return chords;
     });
   }
-  function biab(bars) {
+  function biab(bars,markers=new Map(),first=1) {
     const spell = {dim:'dim5',sus4:'sus','7sus4':'7sus','9sus4':'9sus',add9:'add2',madd9:'madd2','11':'9sus'};
     const text = checked(bars,true).map((chords,i)=>chords.map(c=>{
-      if (c.quality === 'sus2') throw Error('Takt ' + (i+1) + ' enthält sus2. Die Übernahme als Text ist nicht eindeutig. Bitte MIDI verwenden.');
+      if (c.quality === 'sus2') throw Error('Takt ' + (i+first) + ' enthält sus2. Die Übernahme als Text ist nicht eindeutig. Bitte MIDI verwenden.');
       const root = note(pitch(c.root),c.root.includes('#'));
       const slash = c.name.includes('/') ? '/' + note(pitch(c.bassName),c.bassName.includes('#')) : '';
       return root + (spell[c.quality] ?? c.quality) + slash;
     }).join(' '));
-    return '| ' + text.join(' | ') + ' |';
+    return text.map((value,i)=>{
+      const part=markers.get(first+i);
+      return '|'+(part==='a'||part==='b'?part+')':'')+' '+value+' '
+    }).join('')+'|'
   }
   function midi(bars,bpm) {
     const sequence = checked(bars,false);
@@ -2302,7 +2359,7 @@ const labelFor=g=>g.id+' · '+g.name+' · '+rangeText(g);
 function validateComparison(p,invalid){
  const c=p.comparison;
  if(!c){
-  if(['acorder-workshop-3','acorder-workshop-4','acorder-workshop-5'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
+  if(['acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
   return
  }
  const str=(s,n)=>typeof s==='string'&&s.length<=n;
@@ -2312,7 +2369,7 @@ function validateComparison(p,invalid){
   if(!g||!str(g.id,5)||!/^B[1-9]\d*$/.test(g.id)||ids.has(g.id)||!validScope(g)||!str(g.name,160)||!g.name||!str(g.style,160)||![0,1,2].includes(g.lead)||!Number.isFinite(g.fine)||Math.abs(g.fine)>5000||!Number.isFinite(g.tempo)||g.tempo<30||g.tempo>300||!Number.isFinite(g.volume)||g.volume<0||g.volume>1.5||!p.tracks.some(t=>t.lane===g.id))invalid();
   if(g.match!=null){
    const m=g.match;
-   if(p.format!=='acorder-workshop-5'||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
+   if(!['acorder-workshop-5','acorder-workshop-6'].includes(p.format)||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
      Math.abs(m.a)>150||Math.abs(m.b)>150||m.from<0||m.to<=m.from||m.to>1e6||!validScope(m)||typeof m.stale!=='boolean')invalid()
   }
   ids.add(g.id)
@@ -2421,10 +2478,11 @@ $('bLevel').oninput=()=>{
 };
 function focusGroup(g){
  if(!g||g.first>count()){say('Bitte den Einsatz unter „Ausrichten“ prüfen.');return}
- const n=g.last-g.first+1;
+ const n=g.last-g.first+1,part=sectionAt(g.first);
+ const keep=loop&&g.first===loopBar+1&&g.last===loopLast();
  selected=loopBar=g.first-1;
- loop=[1,2,4,8].includes(n);
- if(loop)$('looplen').value=String(n);
+ loop=basicLoopLengths.includes(n)||keep||(part?.first===g.first&&part.last===g.last);
+ if(loop)setLoopSize(n);
  updateLoop();audio.seek(start(selected));grid();editor();tick();changed()
 }
 $('focusB').onclick=()=>focusGroup(currentB());
@@ -2928,6 +2986,217 @@ async function estimateChords(whole){
 }
 $('batch').onclick=()=>estimateChords(false);
 $('songGuess').onclick=()=>estimateChords(true);
+// One entry per absolute bar (1-based), independent of chords and of A/B mixes.
+// A name starts a section. A stand-alone part marker never splits a loop.
+let songForm=[],formIndex=new Map(),namedForm=[];
+const basicLoopLengths=[1,2,4,8];
+function setLoopSize(n){
+ const length=Number.isInteger(n)&&n>=1&&n<=50000?n:4;
+ const lengths=basicLoopLengths.includes(length)?basicLoopLengths:[...basicLoopLengths,length].sort((a,b)=>a-b);
+ $('looplen').innerHTML=lengths.map(v=>'<option value="'+v+'">'+v+(v===1?' Takt':' Takte')+'</option>').join('');
+ $('looplen').value=String(length)
+}
+function validateForm(p,invalid){
+ if(p.format!=='acorder-workshop-6'){
+  if(p.songForm!==undefined)invalid();
+  return
+ }
+ if(!Array.isArray(p.songForm)||p.songForm.length>p.bars.length||!Number.isInteger(p.looplen)||p.looplen<1||p.looplen>50000)invalid();
+ let last=0;
+ for(const x of p.songForm){
+  if(!x||!Number.isInteger(x.bar)||x.bar<=last||x.bar>p.bars.length||typeof x.name!=='string'||
+   x.name.length>48||x.name!==x.name.trim()||/[\u0000-\u001f\u007f]/.test(x.name)||!['','a','b'].includes(x.part)||(!x.name&&!x.part))invalid();
+  last=x.bar
+ }
+}
+function setSongForm(rows){
+ songForm=rows.map(({bar,name,part})=>({bar,name,part})).sort((a,b)=>a.bar-b.bar);
+ formIndex=new Map(songForm.map(x=>[x.bar,x]));
+ namedForm=songForm.filter(x=>x.name)
+}
+function sectionAt(bar){
+ const n=count();
+ if(bar<1||bar>n)return null;
+ let lo=0,hi=namedForm.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>1;
+  if(namedForm[mid].bar<=bar)lo=mid+1;else hi=mid
+ }
+ if(!lo)return null;
+ const x=namedForm[lo-1];
+ return {name:x.name,first:x.bar,last:Math.min(n,(namedForm[lo]?.bar??n+1)-1)}
+}
+const formTone=name=>{
+ const key=name.toLocaleLowerCase('de-AT').replace(/[\s\d]+$/,'');
+ let hash=0;for(const c of key)hash=(hash*31+c.codePointAt(0))%colors.length;
+ return colors[hash]
+};
+const formRange=x=>x.first===x.last?'T. '+x.first:rangeText(x);
+function partBadge(x){
+ return x?.part?'<span class="partBadge '+(x.part==='b'?'partB':'')+'" title="BiaB-Part-Marker '+x.part+'">'+x.part+'</span>':''
+}
+function formTile(bar){
+ const x=formIndex.get(bar);
+ if(!x?.name)return '';
+ return '<span class="formNameTag" style="--tone:'+formTone(x.name)+'" title="'+esc(x.name)+'">'+esc(x.name)+'</span>'
+}
+function formPrint(bar){
+ const x=formIndex.get(bar);
+ return x?(x.name?' · <strong>'+esc(x.name)+'</strong>':'')+(x.part?' · BiaB '+x.part:''):''
+}
+function activeSection(){
+ const current=sectionAt(selected+1),rail=$('formRail'),btn=$('formLoop');
+ const onBar=formIndex.get(selected+1);
+ $('songForm').title='Songform und BiaB-Marker bearbeiten · Takt '+(selected+1);
+ $('formNow').textContent=(current?current.name+' · '+formRange(current):'Takt '+(selected+1)+(songForm.length?'':' · Abschnitte und BiaB-Marker setzen'))+
+   (onBar?.part?' · BiaB '+onBar.part:'');
+ $('formNow').title=$('formNow').textContent;
+ btn.hidden=!current;
+ if(current)btn.title=current.name+' · '+formRange(current)+' als Loop setzen';
+ const key=String(current?.first??0);
+ if(rail.dataset.current===key)return;
+ rail.dataset.current=key;
+ for(const b of rail.querySelectorAll('.formJump')){
+  const active=b.dataset.start===key;
+  b.classList.toggle('active',active);
+  if(active){
+   b.setAttribute('aria-current','true');
+   if(b.offsetLeft<rail.scrollLeft)rail.scrollLeft=b.offsetLeft;
+   else if(b.offsetLeft+b.offsetWidth>rail.scrollLeft+rail.clientWidth)
+    rail.scrollLeft=b.offsetLeft+b.offsetWidth-rail.clientWidth
+  }else b.removeAttribute('aria-current')
+ }
+}
+function drawForm(locked){
+ const rail=$('formRail'),n=count();
+ const sections=namedForm.filter(x=>x.bar<=n);
+ rail.hidden=!sections.length;
+ rail.innerHTML=sections.map(x=>{
+  const r=sectionAt(x.bar);
+  return '<button class="formJump" data-start="'+x.bar+'" '+(locked?'disabled ':'')+'style="--tone:'+formTone(x.name)+'" title="'+esc(x.name)+' · '+formRange(r)+' · Zum Anfang springen"><b>'+esc(x.name)+'</b><small>'+formRange(r)+'</small></button>'
+ }).join('');
+ rail.dataset.current='';
+ activeSection()
+}
+function canUseForm(){
+ if(rec||processing||busy)return false;
+ if(entryEdited){say('Akkord mit ✓ bestätigen oder mit Esc verwerfen.');$('entry').focus();return false}
+ return true
+}
+$('formRail').onclick=e=>{
+ const b=e.target.closest('.formJump');if(!b||!canUseForm())return;
+ const i=+b.dataset.start-1,t=start(i);
+ if(loop&&(t<audio.loop.start||t>=audio.loop.end)){changed();loop=false;updateLoop()}
+ audio.seek(t);selectView(i);tick()
+};
+$('formLoop').onclick=()=>{
+ const r=sectionAt(selected+1);
+ if(!r||!canUseForm())return;
+ selected=loopBar=r.first-1;loop=true;setLoopSize(r.last-r.first+1);
+ updateLoop();audio.seek(start(selected));grid();editor();tick();changed();
+ say(loop?r.name+' · Loop '+formRange(r):'Dieser Ausschnitt ist für einen Loop zu kurz.')
+};
+// The table is a draft. Closing it or finding a duplicate leaves the project intact.
+$('songForm').onclick=()=>{
+ if(busy||rec||processing)return;
+ const n=count(),cursor=selected+1;
+ const visible=songForm.filter(x=>x.bar<=n),hidden=songForm.filter(x=>x.bar>n);
+ const labels=['Intro','Strophe 1','Strophe 2','Pre-Chorus','Refrain','Bridge','Solo','Zwischenspiel','Outro','Verse','Chorus'];
+ const choices=[...new Set([...labels,...namedForm.map(x=>x.name)])];
+ dialog('Songform',`<div class="stack mt" id="formEdit">
+  <p>Trage den Starttakt und einen Namen ein. Der nächste Name beendet den Abschnitt. Ein BiaB-Marker allein lässt die Abschnittslänge unverändert.</p>
+  <div class="spread wrap"><small>Gewählt · Takt ${cursor} von ${n}</small><button class="compact" id="formAdd">+ Zeile</button></div>
+  <div>
+   <div class="formCols"><span>Ab Takt</span><span>Bis</span><span>Abschnitt</span><span>BiaB</span><span></span></div>
+   <div id="formList"></div>
+  </div>
+  <datalist id="sectionNames">${choices.map(s=>'<option value="'+esc(s)+'"></option>').join('')}</datalist>
+  <div id="formStat"></div>
+  <small>Wähle einen Namen aus der Liste oder schreibe deinen eigenen. „–“ lässt den BiaB-Substyle weiterlaufen. Auch ein erneutes a oder b kann im Takt davor ein Fill auslösen.</small>
+  ${hidden.length?'<small class="wavWarn">'+hidden.length+' Einträge liegen hinter dem aktuellen Songende und bleiben gespeichert.</small>':''}
+  <small id="formAlert" role="alert"></small>
+  <div class="spread wrap"><button id="formCancel">Abbrechen</button><button class="primary" id="formApply">Übernehmen</button></div>
+ </div>`);
+ const list=$('formList'),alert=$('formAlert');
+ function rows(){
+  return Array.from(list.querySelectorAll('.formRow'),row=>({
+   bar:+row.querySelector('.formBar').value,name:row.querySelector('.formName').value.trim(),part:row.querySelector('.formPart').value,
+   row,keep:row.dataset.keep==='1'
+  }))
+ }
+ function refresh(){
+  alert.textContent='';
+  const all=rows(),used=all.filter(x=>x.name||x.part),starts=used.filter(x=>x.name&&x.bar>=1&&x.bar<=n&&Number.isInteger(x.bar)).sort((a,b)=>a.bar-b.bar);
+  for(const x of all){
+   x.row.classList.toggle('here',x.bar===cursor);
+   x.row.querySelector('.formEnd').textContent='–'
+  }
+  starts.forEach((x,i)=>{
+   const end=(starts[i+1]?.bar??n+1)-1;
+   x.row.querySelector('.formEnd').textContent=end>=x.bar?String(end):'!'
+  });
+  const a=starts.length,m=used.filter(x=>x.part).length;
+  $('formStat').textContent=a+(a===1?' Abschnitt':' Abschnitte')+' · '+m+' BiaB-Marker';
+  $('formAdd').disabled=all.length>=n
+ }
+ function addRow(x,keep=false){
+  const row=document.createElement('div');row.className='formRow';row.dataset.keep=keep?'1':'0';
+  row.innerHTML=`<input class="formBar" type="number" aria-label="Ab Takt" min="1" max="${n}" step="1">
+    <span class="formEnd" title="Bis einschließlich Takt">–</span>
+    <input class="formName" aria-label="Abschnittsname" list="sectionNames" maxlength="48" autocomplete="off" placeholder="z. B. Refrain">
+    <select class="formPart" aria-label="BiaB-Part-Marker"><option value="">–</option><option value="a">a</option><option value="b">b</option></select>
+    <button class="formRemove ghost" aria-label="Zeile entfernen" title="Zeile entfernen">×</button>`;
+  row.querySelector('.formBar').value=String(x.bar);
+  row.querySelector('.formName').value=x.name;
+  row.querySelector('.formPart').value=x.part;
+  row.querySelector('.formRemove').onclick=()=>{row.remove();refresh()};
+  list.appendChild(row);return row
+ }
+ function focusRow(row,selector){
+  row.scrollIntoView({block:'nearest'});
+  row.querySelector(selector).focus({preventScroll:true})
+ }
+ let here;
+ const initial=[...visible];
+ if(!formIndex.has(cursor))initial.push({bar:cursor,name:'',part:''});
+ initial.sort((a,b)=>a.bar-b.bar);
+ for(const x of initial){
+  const r=addRow(x,!!(x.name||x.part));if(x.bar===cursor)here=r
+ }
+ list.oninput=refresh;list.onchange=refresh;
+ $('formAdd').onclick=()=>{
+  const all=rows(),used=new Set(all.map(x=>x.bar));
+  let next=(all.at(-1)?.bar??(cursor-8))+8;
+  if(!Number.isInteger(next)||next<1||next>n||used.has(next)){
+   next=1;while(used.has(next))next++
+  }
+  if(next>n)return;
+  const r=addRow({bar:next,name:'',part:''});refresh();focusRow(r,'.formBar');r.querySelector('.formBar').select()
+ };
+ $('formCancel').onclick=()=>$('modal').close();
+ $('formApply').onclick=()=>{
+  const proposed=[],taken=new Set();
+  for(const {bar,name,part,row,keep} of rows()){
+   const bad=(msg,selector)=>{alert.textContent=msg;focusRow(row,selector)};
+   if(!name&&!part){
+    if(keep)return bad('Name oder Marker wählen. Mit × entfernst du den Eintrag.','.formName');
+    continue
+   }
+   if(!Number.isInteger(bar)||bar<1||bar>n)return bad('Bitte einen Starttakt zwischen 1 und '+n+' eingeben.','.formBar');
+   if(taken.has(bar))return bad('Takt '+bar+' ist doppelt. Name und Marker gehören in dieselbe Zeile.','.formBar');
+   if(name.length>48||/[\u0000-\u001f\u007f]/.test(name))return bad('Bitte einen Namen mit höchstens 48 Zeichen ohne Steuerzeichen wählen.','.formName');
+   if(!['','a','b'].includes(part))return bad('Bitte a, b oder – wählen.','.formPart');
+   taken.add(bar);proposed.push({bar,name,part})
+  }
+  proposed.sort((a,b)=>a.bar-b.bar);
+  $('modal').close();
+  if(JSON.stringify(visible)===JSON.stringify(proposed))return;
+  setSongForm([...proposed,...hidden]);changed();grid();tick();
+  say(proposed.length?'Songform übernommen · '+$('formStat').textContent:'Songform für den aktuellen Bereich entfernt.')
+ };
+ refresh();if(here)focusRow(here,'.formName')
+};
+
 function grid(){
  const n=count(),page=pageOf(selected),locked=!!rec||processing;
  const confirmed=bars.slice(0,n).filter(Boolean).length;
@@ -2936,7 +3205,7 @@ function grid(){
  $('page').textContent='Takte '+(page+1)+'–'+Math.min(page+8,n);
  $('note').value=notes[page]||'';
  const pendingBars=Object.keys(draft).map(Number).filter(i=>i<n&&!bars[i]);
- reviewButtons(page,pendingBars,locked);
+ reviewButtons(page,pendingBars,locked);drawForm(locked);
  const onPage=pendingBars.some(i=>i>=page&&i<page+8);
  $('draft').hidden=!pendingBars.length&&confirmed>0;
  $('draft').classList.toggle('empty',!pendingBars.length);
@@ -2944,7 +3213,7 @@ function grid(){
  $('bars').innerHTML=bars.slice(page,Math.min(page+8,n)).map((s,k)=>{
   const i=page+k,parts=(s||draft[i]||'—').trim().split(/\s+/);
   const symbols=parts.map(part=>'<span class="symbol">'+esc(part)+'</span>').join(' · ');
-  return '<button '+(locked?'disabled ':'')+'data-n="'+i+'" class="bar '+(i===selected?'selected ':'')+(s?'':draft[i]?'unknown hyp':'unknown')+'"><small>'+pad(i+1)+'<span>'+(!s&&midiDraft.has(i)?'MIDI':parts.length>1?'1 + 3':'')+'</span></small><b>'+symbols+'</b></button>'
+  return '<button '+(locked?'disabled ':'')+'data-n="'+i+'" class="bar '+(i===selected?'selected ':'')+(s?'':draft[i]?'unknown hyp':'unknown')+'"><small>'+pad(i+1)+partBadge(formIndex.get(i+1))+'<span>'+(!s&&midiDraft.has(i)?'MIDI':parts.length>1?'1 + 3':'')+'</span></small>'+formTile(i+1)+'<b>'+symbols+'</b></button>'
  }).join('');oldbar=-10
 }
 function choose(i,seek=true){
@@ -2964,7 +3233,7 @@ $('follow').onclick=()=>{
 $('note').oninput=()=>{notes[pageOf(selected)]=$('note').value;changed()};
 $('title').oninput=changed;$('precount').onchange=changed;
 function editor(){
- entryEdited=false;followButton();clearTimeout(hearTimer);
+ activeSection();entryEdited=false;followButton();clearTimeout(hearTimer);
  $('editor').textContent='Takt '+pad(selected+1);$('entry').value=bars[selected]||draft[selected]||'';resetGuess();showChord()
 }
 
@@ -3102,11 +3371,11 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['biabAdd','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
+ for(const id of ['biabAdd','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
- for(const el of document.querySelectorAll('.bar,.opts,.midfile,.norm,#guesses button'))el.disabled=on;
+ for(const el of document.querySelectorAll('.bar,.formJump,.opts,.midfile,.norm,#guesses button'))el.disabled=on;
  $('recbtn').textContent=on?'■ Beenden':'Aufnehmen';
  $('recbtn').setAttribute('aria-pressed',String(on))
 }
@@ -3441,12 +3710,23 @@ const styleIdeas=[
 ];
 let styleIndex=0;
 $('bb').onclick=()=>{
- const data=bars.slice(0,count()),from=loop?loopBar+1:1,to=loop?loopLast():count();
+ const data=bars.slice(0,count()),from=loop?loopBar+1:1,to=loop?loopLast():count(),section=sectionAt(selected+1);
  dialog('Band-in-a-Box · Windows',`<div id="biabSteps">
  <h3 class="mt">1 · Akkorde übertragen</h3>
+ <div class="row wrap mt pickSection">
+  <button class="compact" id="bbAll">Ganzer Song</button>
+  <button class="compact" id="bbLoop" ${loop?'':'hidden'}>Loop</button>
+  <button class="compact" id="bbSection" ${section?'':'hidden'}>${section?esc(section.name)+' · '+formRange(section):'Abschnitt'}</button>
+ </div>
  <div class="row wrap mt"><label>Von Takt<input id="first" type="number" min="1" max="${count()}" value="${from}"></label>
  <label>Bis Takt<input id="last" type="number" min="1" max="${count()}" value="${to}"></label>
  <small id="rangeInfo"></small></div>
+ <div class="partOptions mt" id="partOptions" hidden>
+  <label><input id="bbParts" type="checkbox">BiaB-Part-Marker a/b mitkopieren</label>
+  <label id="carryLine" hidden><input id="bbCarry" type="checkbox"><span id="carryLabel"></span></label>
+  <small id="partPreview"></small>
+  <small>Abschnittsnamen bleiben in ACORDER. Beim Einfügen in BiaB die Option „Part Markers“ passend zur Auswahl setzen.</small>
+ </div>
  <textarea id="clip" aria-label="BiaB-Akkordtext" readonly rows="2"></textarea>
  <div class="spread"><button class="primary" id="copy">Akkorde kopieren</button><small>4/4 · ${bpm} BPM</small></div>
  <p id="bad" role="status"></p>
@@ -3462,17 +3742,45 @@ $('bb').onclick=()=>{
   const r={first:+$('first').value,last:+$('last').value};
   styleDialog(inProject(r)?r:scope())
  };
+ // The text is linear. Keep the entered markers on their exact bars.
+ // Carry a preceding substyle to a partial excerpt only on explicit request.
+ const parts=songForm.filter(x=>x.part&&x.bar<=count());
+ const include=$('bbParts'),carry=$('bbCarry'),summary=$('partPreview');
+ $('partOptions').hidden=!parts.length;
+ include.checked=parts.length>0;
+ function sectionPick(first,last){
+  $('first').value=String(first);$('last').value=String(last);rangeChanged()
+ }
+ $('bbAll').onclick=()=>sectionPick(1,count());
+ $('bbLoop').onclick=()=>sectionPick(loopBar+1,loopLast());
+ $('bbSection').onclick=()=>{if(section)sectionPick(section.first,section.last)};
  function fill(){
   const l=+$('first').value,r=+$('last').value;
-  $('copy').textContent='Akkorde kopieren';$('rangeInfo').textContent='';
+  $('copy').textContent='Akkorde kopieren';$('rangeInfo').textContent='';summary.textContent='';
+  $('carryLine').hidden=true;
   try{
    if(!Number.isInteger(l)||!Number.isInteger(r)||l<1||r>count()||r<l)throw Error('Bitte gültigen Bereich eingeben.');
+   const inRange=parts.filter(x=>x.bar>=l&&x.bar<=r);
+   const previous=parts.filter(x=>x.bar<l).at(-1);
+   const inherit=include.checked&&previous&&!formIndex.get(l)?.part;
+   $('carryLine').hidden=!inherit;
+   if(inherit)$('carryLabel').textContent='Substyle '+previous.part+' aus Takt '+previous.bar+' am Anfang des Ausschnitts erneut setzen';
+   const markers=new Map();
+   if(inherit&&carry.checked)markers.set(l,previous.part);
+   if(include.checked)for(const x of inRange)markers.set(x.bar,x.part);
+   if(markers.size){
+    const show=[...markers].map(([bar,part])=>bar+part);
+    summary.textContent='Marker in ACORDER · '+show.join(' · ')+(l>1?'  /  Im Ausschnitt · '+[...markers].map(([bar,part])=>(bar-l+1)+part).join(' · '):'');
+    $('copy').textContent='Akkorde mit Markern kopieren'
+   }else if(parts.length)summary.textContent=include.checked?'Keine Marker im gewählten Bereich.':'Nur die Akkorde werden kopiert.';
    const missing=data.slice(l-1,r).indexOf('');if(missing>=0)throw Error('Takt '+(l+missing)+' ist offen. Einen kürzeren Bereich wählen oder den Akkord ergänzen.');
-   $('clip').value=Harmony.biab(data.slice(l-1,r));$('copy').disabled=false;$('bad').textContent='';
+   $('clip').value=Harmony.biab(data.slice(l-1,r),markers,l);$('copy').disabled=false;$('bad').textContent='';
    $('rangeInfo').textContent=(r-l+1)+(l===r?' Takt':' Takte')+' · '+(l===from&&r===to&&loop?'Loop':'Auswahl')
   }catch(e){$('clip').value='';$('bad').textContent=e.message;$('copy').disabled=true}
  }
- $('first').oninput=$('last').oninput=fill;fill();
+ function rangeChanged(){carry.checked=false;fill()}
+ $('first').oninput=$('last').oninput=include.onchange=rangeChanged;
+ carry.onchange=fill;fill();
  $('genre').value=String(styleIndex);
  function resetStyle(){
   $('copyStyle').textContent='Suchtext kopieren';$('copyStyle').disabled=!$('styleText').value.trim();
@@ -3508,7 +3816,7 @@ $('paste').onclick=()=>{
 };
 $('print').onclick=()=>{
  let pages='';for(let i=0;i<count();i+=8){
- pages+='<div>'+bars.slice(i,Math.min(i+8,count())).map((s,k)=>'<article><p>'+(i+k+1)+'</p>'+esc(s?s.replace(' ',' · '):'—')+'</article>').join('')+'</div><p>'+esc(notes[i]||'')+'</p>'
+ pages+='<div>'+bars.slice(i,Math.min(i+8,count())).map((s,k)=>'<article><p>'+(i+k+1)+formPrint(i+k+1)+'</p>'+esc(s?s.replace(' ',' · '):'—')+'</article>').join('')+'</div><p>'+esc(notes[i]||'')+'</p>'
  }
  $('paper').innerHTML='<h1>'+esc(title())+'</h1><p>'+bpm+' BPM · 4/4 · Takt 1 bei '+origin+' s · B = H, Bb = B · — offen</p>'+pages;
  print()
@@ -3517,7 +3825,7 @@ const replace=()=>!dirty||confirm('Projekt wechseln? Ungesicherte Änderungen ge
 const safeName=s=>s.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_').trim().slice(0,125)||'ACORDER';
 let pending=null, action='load', gridInfo='';
 function newProject(name,tempo=84,first=0,chords=[],ideas={},sel=0){
- panic();audio.clear();comparison=freshComparison();shownRoute='';bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];resetDraft();midiReview=null;gridInfo='';$('title').value=name;$('looplen').value='4'
+ panic();audio.clear();setSongForm([]);comparison=freshComparison();shownRoute='';bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];resetDraft();midiReview=null;gridInfo='';$('title').value=name;setLoopSize(4)
 }
 function startDemo(){
  const files=makeDemo();
@@ -3546,8 +3854,10 @@ function serialize(portable){
   return item
  });
  const leveled=tracks.some(t=>t.normTarget!=null)||comparison.groups.some(g=>g.match);
- const p={format:leveled?'acorder-workshop-5':tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
+ const withForm=songForm.length>0||!basicLoopLengths.includes(+$('looplen').value);
+ const p={format:withForm?'acorder-workshop-6':leveled?'acorder-workshop-5':tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
   loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
+ if(withForm)p.songForm=songForm.map(x=>({...x}));
  return {p,archive}
 }
 async function saveProject(portable){
@@ -3574,16 +3884,16 @@ async function saveProject(portable){
  }catch(e){if(busy)done();issue(e)}
 }
 $('save').onclick=()=>{
- dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Originalspuren, MIDI-Einspielungen, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. Projekte mit Normalisierung oder A/B-Abgleich ab 0.5d öffnen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
+ dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Originalspuren, MIDI-Einspielungen, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. Projekte mit Songform oder eigener Looplänge ab 0.5e öffnen. Normalisierung und A/B-Abgleich erfordern mindestens 0.5d. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
  $('allin').onclick=()=>saveProject(true);$('lite').onclick=()=>saveProject(false)
 };
 function checkProject(p){
  function invalid(){throw Error('Ungültiges oder inkompatibles ACORDER-Projekt.')}
- if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4','acorder-workshop-5'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
+ if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
  let total=0;
  for(const t of p.tracks){
   if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>18000||!Number.isFinite(t.volume))invalid();
-  if((t.normTarget!=null||t.normDb!=null)&&(p.format!=='acorder-workshop-5'||![-6,-3,-1].includes(t.normTarget)||!Number.isFinite(t.normDb)||t.normDb< -120||t.normDb>30))invalid();
+  if((t.normTarget!=null||t.normDb!=null)&&(!['acorder-workshop-5','acorder-workshop-6'].includes(p.format)||![-6,-3,-1].includes(t.normTarget)||!Number.isFinite(t.normDb)||t.normDb< -120||t.normDb>30))invalid();
   if(Number(t.take!=null)+Number(t.demoId!=null)+Number(t.source!=null)!==1)invalid();
   if(t.cycle!=null&&(!cycleValid(t.cycle)||!t.source||isB(t)||t.offset<0||t.offset>1800))invalid();
   if(t.kitPath!=null&&(typeof t.kitPath!=='string'||t.kitPath.length>8192))invalid();
@@ -3595,7 +3905,7 @@ function checkProject(p){
    for(const n of a.notes)if(!n||!Number.isInteger(n.note)||n.note<0||n.note>127||!Number.isInteger(n.velocity)||n.velocity<1||n.velocity>127||!Number.isFinite(n.start)||!Number.isFinite(n.end)||n.start<0||n.end<=n.start||n.end>a.duration+.001)invalid()
   }
  }
- validateComparison(p,invalid);
+ validateForm(p,invalid);validateComparison(p,invalid);
  return p
 }
 async function readManifest(f){
@@ -3943,7 +4253,8 @@ async function importTracks(files,mode,group=null,plan=null){
   if(p){
    newProject(p.title,p.bpm,p.origin,p.bars,p.notes&&typeof p.notes==='object'?p.notes:{},Number.isInteger(p.selected)?p.selected:0);
    demo=!!demoFiles;comparison=p.comparison||freshComparison();
-   $('looplen').value=[1,2,4,8].includes(p.looplen)?String(p.looplen):'4';loop=p.loop===true;
+   setSongForm(p.songForm||[]);
+   setLoopSize(p.format==='acorder-workshop-6'||basicLoopLengths.includes(p.looplen)?p.looplen:4);loop=p.loop===true;
    if(typeof p.preset==='string'&&Object.hasOwn(Timbres.names,p.preset))$('preset').value=p.preset;
    if(Number.isFinite(p.level))$('level').value=clamp(p.level,0,150);
    $('precount').checked=p.precount!==false;level();gridInfo='Projekt geladen'
@@ -3986,8 +4297,10 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>Spur wiederholen.</strong> Bei einer geladenen Audiospur über ••• die Wiederholung aktivieren. Starttakt, Länge und Anzahl einstellen. Überlänge wird je Durchlauf ausgelassen, fehlende Zeit bleibt still. Der Projektloop arbeitet unabhängig davon.</p><p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
  '<p><strong>6 · Akkorde.</strong> Beim Laden eines neuen Audioprojekts ist „Akkorde für den Song schätzen“ vorausgewählt. Bei gespeicherten Projekten und nach Änderungen am Raster „Song schätzen“ anklicken. Die App sucht in der hörbaren Begleitung nach Dur, Moll, maj7, m7 und 7. Sie lässt erkannte Schlagzeugspuren, Effekte, Gesang und Melodieinstrumente aus und macht höchstens einen Vorschlag pro offenem Takt. Mit S die Instrumente selbst wählen. „Seite schätzen“ verwendet alle hörbaren Spuren der acht sichtbaren Takte. „Vorschläge“ prüft auch beide Takthälften. Gelbe Akkorde bleiben beim Ändern der Lautstärke und bei M oder S stehen. Zum Aktualisieren erneut schätzen. Mit ✓ einen Takt eintragen. „Seite übernehmen“ und „Song übernehmen“ bestätigen nur gelbe Vorschläge. Lücken und bestätigte Akkorde bleiben erhalten. „Rückgängig“ nimmt die letzte Sammelübernahme im aktuellen Raster zurück und schützt spätere Einzelkorrekturen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
  '<p><strong>MIDI prüfen.</strong> Eine mitgelieferte MIDI-Datei kann im Importdialog als Vergleich gewählt werden. „MIDI prüfen“ zeigt die Auswertung oder öffnet eine lokale Datei. Die App erkennt eindeutige Akkordmarker und gleichzeitig gespielte Akkorde im 4/4-Takt (SMF 0 und 1). Kanal 10 bleibt außen vor. Keine Melodie wird automatisch harmonisiert. Starttakte bei Vorlauf anpassen. „Nur Lücken ergänzen“ behält die Audio-Vorschläge, „MIDI bevorzugen“ ersetzt abweichende Vorschläge. Erst die Bestätigung trägt sie dauerhaft ein. „Song schätzen“ prüft die offenen Takte erneut anhand der Audiospuren.</p>'+
+ '<p><strong>Songform.</strong> Wähle im Akkordblatt den ersten Takt eines Abschnitts und öffne „Songform“. Pro Zeile einen Starttakt und einen Namen oder einen BiaB-Marker eintragen. „+ Zeile“ schlägt acht Takte Abstand vor. Den Start kannst du ändern. Der nächste Name oder das Songende begrenzt den Abschnitt. Klicke oben auf den Namen, um dorthin zu springen. „Abschnitt als Loop“ übernimmt die Länge einmalig für den Projektloop. Nach Änderungen der Songform den Loop bei Bedarf neu setzen. Die Notiz unter dem Akkordblatt gehört zur jeweiligen Seite.</p>'+
+ '<p><strong>BiaB-Part-Marker.</strong> a und b setzen einen Substyle und können ein Fill im Takt davor auslösen. Sie sind unabhängig von der Wahl der Tonspuren A und B. Setze einen Marker auch ohne Namen oder wiederhole ihn im selben Abschnitt. „BiaB-Text“ überträgt auf Wunsch die ausdrücklich gesetzten Marker. Beginnt ein Ausschnitt mitten in einem Substyle, kannst du diesen am Anfang erneut setzen. Beim Einfügen in einen bestehenden Song kann ein zusätzlicher Marker ein weiteres Fill erzeugen.</p>'+
  '<p><strong>7 · BiaB vergleichen.</strong> Loop setzen und Akkorde über „BiaB-Text“ kopieren. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
- '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ springt dorthin und wiederholt 1, 2, 4 oder 8 Takte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
+ '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ wiederholt 1, 2, 4 oder 8 Takte sowie exakt passende Songabschnitte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
  '<p><strong>N · Spur normalisieren.</strong> ACORDER sucht den höchsten Sample-Pegel der gesamten Quelldatei und passt alle Kanäle gemeinsam an. Wähle −6, −3 oder −1 dBFS. Der Regler wirkt danach. Gleiche Spitzen können unterschiedlich laut klingen. „Zurücksetzen“ entfernt die Korrektur. Ein Instrumentwechsel aktualisiert die Normalisierung.</p>'+
  '<p><strong>A/B angleichen.</strong> Wähle die BiaB-Version und bei Bedarf einen Loop. „Lautheit messen“ pausiert die Wiedergabe. Die integrierte Lautheit in LUFS berücksichtigt die Spurregler, Normalisierung, Mute, Solo und den B-Pegel. A bleibt die Referenz. Gemeinsame A+B-Spuren wie Gesang bleiben außerhalb der Messung und behalten ihren Pegel. Die übernommene Korrektur wirkt auf die gesamte gewählte B-Version. Der Spitzenschutz prüft nur den Messbereich. Nach Änderungen am Mix erneut messen. Beide Korrekturen gelten auch für den WAV-Mix und werden im Projekt gesichert.</p>'+
  '<p><strong>WAV-Mix.</strong> „Gesamter Song“ beginnt am Dateianfang mit Vorlauf und endet mit dem Projekt, auch wenn ein Loop aktiv ist. „Aktueller Loop“ gibt den ausgewählten Bereich genau einmal aus. Die Wiedergabe pausiert beim Erstellen der Datei. A/B-Wechsel, gemeinsame Spuren, Mute, Solo, Pegel, Versatz und Wiederholungen folgen dem Abhörmix. Aufgenommene MIDI-Spuren sind mit ihrem eingestellten Klang enthalten. Live gespielte Töne, Vorzähler und das probeweise Abhören von Akkorden werden ausgelassen. ACORDER erstellt lokal eine Stereo-WAV mit 24 Bit bei der Abtastrate der Wiedergabe. Bei Spitzen über 0 dBFS senkt es den gesamten Export auf −0,1 dBFS Spitzenpegel ab. Die Projektpegel bleiben unverändert.</p>'+
