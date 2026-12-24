@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.5e</title>
+<title>ACORDER PRO · Hörwerkstatt 0.5f</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -330,10 +330,44 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  #formTools{justify-content:space-between}
  #formLoop{padding-inline:6px}
 }
+#tempoOption{padding:10px 12px;border:1px solid #3c6059;border-radius:8px;background:#1a2e2c}
+#tempoOption strong{color:var(--mint);margin-left:auto}
+#tempoOption label{flex-wrap:wrap}
+#clip{max-height:160px;white-space:pre-wrap;overflow-wrap:anywhere}
+#syncCheck{color:var(--mint);border-color:#42665e}
+#modal:has(#syncPanel){width:min(616px,96vw);max-width:96vw;max-height:93dvh;padding:21px}
+#syncPanel{gap:13px;font-size:13px}
+#syncPanel>*{min-width:0;overflow-wrap:anywhere}
+#syncPanel small{line-height:1.55}
+#syncPanel p{margin:0}
+#syncSummary{background:#152a27;border:1px solid #355a52;border-radius:9px;display:grid;gap:7px;padding:12px 14px}
+#syncSummary strong{font-size:16px;color:var(--mint)}
+#syncSummary.caution{background:#30271f;border-color:#705337}
+#syncSummary.caution strong,#syncPanel .warn{color:var(--sun)}
+#syncPanel .ok{color:var(--mint)}
+.syncList{max-height:clamp(100px,28vh,295px);overflow:auto;overscroll-behavior:contain;scrollbar-color:#58697a #171b22;scrollbar-width:thin}
+.syncRow{display:grid;grid-template-columns:46px minmax(0,1fr) 90px 108px;align-items:baseline;gap:7px;border-bottom:1px solid var(--line);padding:6px 3px}
+.syncRow span:nth-child(n+3){text-align:right}
+.syncHeader{font-size:12px;background:var(--card);position:sticky;top:0;color:var(--sub)}
+.syncList .syncRow:last-child{border-bottom:none}
+#syncPanel label{display:flex;align-items:center;gap:8px;color:var(--sun)}
+#syncPanel input{margin:0;accent-color:var(--mint);flex:none}
+#syncPanel .spread{flex-wrap:wrap}
+#syncPanel .syncFoot{border-top:1px solid var(--line);padding-top:12px}
+#syncPanel .syncFoot button{max-width:100%}
+.syncActions{display:grid;gap:6px}
+#syncLoading{accent-color:var(--mint);width:100%;margin-top:12px}
+#syncPanel .syncInfo{color:var(--sub);font-size:12px}
+#bad.copied{color:var(--mint)}
+@media(max-width:540px){
+ #modal:has(#syncPanel){padding:14px}
+ .syncRow{grid-template-columns:35px minmax(0,1fr) 63px 80px;font-size:12px;gap:4px}
+ #syncPanel .syncFoot button{flex-grow:1}
+}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5e</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5f</small></div>
 <div class="row wrap actions"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -357,6 +391,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 </div>
 <div id="bridge" class="row wrap">
  <button class="compact" id="biabAdd" data-i="plus">BiaB-Spuren</button>
+ <button id="syncCheck" class="compact" title="Tempo aller geladenen Spuren und Einsatz der gewählten B-Version prüfen">Sync prüfen</button>
  <button class="compact ghost" id="styles">Style-Favoriten</button>
  <div id="compare" class="row wrap" hidden>
   <div class="row" role="group" aria-label="Begleitung vergleichen">
@@ -2021,6 +2056,159 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  window.AcLoudness=Object.freeze({create})
 })();
 
+/* Estimate tempo from the audio, independently of any project metadata.
+   Phase is a beat offset in seconds. A beat cannot identify a bar or lead-in. */
+(()=>{
+ 'use strict';
+ const {abs,sqrt,max,min,round,floor,exp,log2}=Math, hz=250;
+ const empty=()=>({bpm:null,rawBpm:null,octaveAdjusted:false,confidence:0,phase:null,phaseConfidence:0,beats:0,stable:false});
+ function events(buffer){
+  if(!buffer||!buffer.getChannelData)return [];
+  const sr=buffer.sampleRate,n=min(300*hz,floor(buffer.length*hz/sr));
+  if(!Number.isFinite(n)||n<hz*3||sr<4000||!buffer.numberOfChannels)return [];
+  const left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):left;
+  // Three attack envelopes at a uniform 4 ms frame rate, up to 5 minutes.
+  const stride=max(1,floor(sr/12000)),f=new Float32Array(n),L=new Float32Array(n),H=new Float32Array(n),A=new Float32Array(n);
+  let prev=0,prev2=0,low=0,low2=0,oldLo=0,oldHi=0,oldAll=0,peak=0,j=0;
+  const lp=1-exp(-2*Math.PI*160*stride/sr);
+  for(let i=0;i<n;i++){
+   let l=0,h=0,a=0;
+   const end=floor((i+1)*sr/hz);
+   for(;j<end;j+=stride){
+    const u=left[j],v=right[j];
+    low+=lp*(u-low);low2+=lp*(v-low2);
+    l+=low*low+low2*low2;h+=(u-prev)*(u-prev)+(v-prev2)*(v-prev2);a+=u*u+v*v;
+    prev=u;prev2=v
+   }
+   L[i]=l;H[i]=h;A[i]=a
+  }
+  for(let i=0;i<n;i++){
+   const j=min(n-1,i+1),k=min(n-1,i+2),g=min(n-1,i+3);
+   const l=sqrt((L[i]+L[j]+L[k]+L[g])*.25);
+   const h=sqrt((H[i]+H[j])*.5);
+   const a=sqrt((A[i]+A[j]+A[k])*.3333);
+   const v=max(0,l-oldLo)+2*max(0,h-oldHi)+max(0,a-oldAll);
+   oldLo=max(l,oldLo*.91);oldHi=max(h,oldHi*.91);oldAll=max(a,oldAll*.91);
+   f[i]=v;peak=max(peak,v)
+  }
+  if(!(peak>.0002))return [];
+  const out=[];
+  let sum=0;
+  for(let i=0;i<n;i++){
+   const v=f[i],base=sum/30;
+   sum+=v-(i>=30?f[i-30]:0);
+   if(v<peak*.06||v<base*2)continue;
+   let top=true;
+   for(let p=max(0,i-14);p<=min(n-1,i+14);p++)if(f[p]>v||(p<i&&f[p]===v)){top=false;break}
+   if(!top)continue;
+   let k=i;
+   while(k>max(i-3,0)&&f[k-1]>.22*v)k--;
+   // Recenter the look-ahead windows used to separate attacks from vibration.
+   out.push({t:(k+2.5)/hz,w:(v/peak)**.8})
+  }
+  return out
+ }
+ function analyze(buffer,expectedBpm){
+  const e=events(buffer);
+  if(e.length<8)return empty();
+  const span=e.at(-1).t-e[0].t;if(span<3)return empty();
+  // Sparse onset autocorrelation. Give repeated two- and four-beat patterns
+  // enough weight to resist strong offbeats and a missing kick on beat one.
+  const bins=new Float32Array(16*hz+24),hist=new Float32Array(bins.length);
+  for(let i=0;i<e.length;i++)
+   for(let j=i+1;j<e.length;j++){
+    const lag=round((e[j].t-e[i].t)*hz);
+    if(lag>=bins.length)break;
+    bins[lag]+=e[i].w*e[j].w
+   }
+  for(let i=1;i<bins.length-7;i++)if(bins[i])for(let j=-6;j<=6;j++)hist[i+j]+=bins[i]*(7-abs(j));
+  const read=x=>{const i=floor(x);return hist[i]+(hist[i+1]-hist[i])*(x-i)};
+  const scores=[];
+  for(let n=610;n<=1750;n++){
+   const p=600*hz/n;
+   const score=read(p)+1.15*read(2*p)+.5*read(3*p)+1.4*read(4*p)+.6*read(6*p)+read(8*p)+.6*read(12*p)+.6*read(16*p);
+   scores.push({bpm:n/10,score:score*(1-.12*abs(log2(n/1050)))})
+  }
+  scores.sort((a,b)=>b.score-a.score);
+  const best=scores[0],clarity=best.score/max(1e-8,scores[scores.length>>1].score);
+  if(clarity<1.18)return empty();
+  let bpm=best.bpm;
+  const N=120,fold=new Float32Array(N);
+  function grid(bpm){
+   const b=bpm/60;
+   fold.fill(0);
+   for(const x of e)fold[round(x.t*b*N)%N]+=x.w;
+   let idx=0,s=0;
+   const half=max(3,round(.04*b*N));
+   for(let j=0;j<N;j++){
+    let strength=0;
+    for(let k=-half;k<=half;k++)strength+=fold[(j+k+N)%N]*(1-abs(k)/(half+1));
+    if(strength>s){s=strength;idx=j}
+   }
+   return {bpm,phase:(idx>N/2?idx-N:idx)/N/b,s};
+  }
+  // Refine pulse and phase across the full measured span, then fit a line
+  // using only nearby transients rather than treating every note as a beat.
+  let win=grid(bpm);
+  const delta=max(.006,.9/span);
+  for(let i=1;i*delta<max(.4,2*delta);i++)for(let d of [-1,1]){
+   const r=grid(bpm+i*delta*d);if(r.s>win.s)win=r
+  }
+  let period=60/win.bpm,phase=win.phase;
+  for(const band of [.052,.039,.032,.029]){
+   let w=0,x=0,y=0,xx=0,xy=0;
+   for(const a of e){
+    const beat=round((a.t-phase)/period),offset=a.t-phase-beat*period;
+    if(abs(offset)>band)continue;
+    const g=a.w*(1-abs(offset)/band);
+    w+=g;x+=g*beat;y+=g*a.t;xx+=g*beat*beat;xy+=g*beat*a.t;
+   }
+   const denom=xx*w-x*x;if(denom<.001)return empty();
+   period=(xy*w-x*y)/denom;phase=(y-period*x)/w
+  }
+  bpm=60/period;
+  if(!Number.isFinite(bpm)||abs(bpm-best.bpm)>1)return empty();
+  if(abs(round(bpm)-bpm)*span/bpm<.016)bpm=round(bpm);
+  phase+=(period-60/bpm)*(.5*span+e[0].t)/period;
+  period=60/bpm;
+  phase-=period*round(phase/period);
+  let near=0,total=0,error=0,other=0,beats=0,prev=-Infinity;
+  const counts=[0,0,0,0],weights=[0,0,0,0],mass=[0,0,0,0];
+  for(const a of e){
+   const beat=round((a.t-phase)/period),offset=abs(a.t-phase-beat*period);
+   const q=min(3,floor((a.t-e[0].t)*4/span));
+   total+=a.w;mass[q]+=a.w;
+   if(abs(offset-period*.5)<.030)other+=a.w;
+   if(offset>.030)continue;
+   if(beat!==prev){beats++;counts[q]++}
+   prev=beat;near+=a.w;error+=a.w*offset;weights[q]+=a.w
+  }
+  if(beats<6||!near)return empty();
+  const aligned=near/total,density=beats/(1+span/period),advantage=near/max(1e-9,other);
+  const confidence=min(1,(clarity-1)*.66)*min(1,aligned/.24)*min(1,density/.64)*min(1,beats/14);
+  if(confidence<.15)return empty();
+  // Require beat evidence across the recording, not just a single passage.
+  const stable=confidence>=.6&&counts.every((n,i)=>n>=max(1,beats*.065)&&weights[i]>=.40*aligned*mass[i]);
+  const rawBpm=round(bpm*100)/100;
+  let factor=1;
+  if(Number.isFinite(expectedBpm)&&expectedBpm>=30&&expectedBpm<=300){
+   // The project can disambiguate a metrical octave, never dictate a tempo.
+   const k=2**round(log2(expectedBpm/bpm));
+   if(k!==1&&abs(bpm*k/expectedBpm-1)<.15)factor=k
+  }
+  bpm=round(bpm*factor*100)/100;
+  const octaveAdjusted=factor!==1;
+  // A strong initial attack helps locate the beat when a steady hat also
+  // accents the offbeat. Do not infer the beat from leading silence alone.
+  const first=e.find(a=>a.w>.38);
+  const anchor=first&&abs(first.t-phase-round((first.t-phase)/period)*period)<.022&&error/near<.007;
+  const phaseConfidence=stable&&!octaveAdjusted?
+   confidence*max(anchor ? .88 : 0,min(1,(advantage-1)/.95))*max(0,min(1,(.020-error/near)/.009)):0;
+  return {bpm,rawBpm,octaveAdjusted,confidence,phase:phaseConfidence>=.4?phase:null,phaseConfidence,beats,stable};
+ }
+ window.SyncPulse=Object.freeze({analyze});
+})();
+
 /* Local chord candidates. Scores express template fit only, not probabilities. */
 (() => {
   'use strict';
@@ -2367,6 +2555,7 @@ function validateComparison(p,invalid){
  const ids=new Set();
  for(const g of c.groups){
   if(!g||!str(g.id,5)||!/^B[1-9]\d*$/.test(g.id)||ids.has(g.id)||!validScope(g)||!str(g.name,160)||!g.name||!str(g.style,160)||![0,1,2].includes(g.lead)||!Number.isFinite(g.fine)||Math.abs(g.fine)>5000||!Number.isFinite(g.tempo)||g.tempo<30||g.tempo>300||!Number.isFinite(g.volume)||g.volume<0||g.volume>1.5||!p.tracks.some(t=>t.lane===g.id))invalid();
+  if(g.pulseStatus!=null&&!['mixed','unknown','measured'].includes(g.pulseStatus))invalid();
   if(g.match!=null){
    const m=g.match;
    if(!['acorder-workshop-5','acorder-workshop-6'].includes(p.format)||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
@@ -2434,7 +2623,9 @@ function syncRoute(force=false){
  shownRoute=id;
  const activeB=comparison.active==='B';
  $('routeInfo').textContent=!g?'BiaB als WAV oder ZIP zum Original hinzufügen':
-  g.tempo!==bpm?'B mit '+g.tempo+' BPM · kein Timestretch':
+  g.pulseStatus==='mixed'?'B · verschiedene Tempi · bitte erneut prüfen':
+  g.pulseStatus==='unknown'?'B · Tempo unklar · Einsatz nach Gehör prüfen':
+  g.tempo!==bpm?'B mit '+kitNum(g.tempo)+' BPM · kein Timestretch':
   g.first>count()?'Einsatz außerhalb des Songs · bitte ausrichten':
   activeB&&id==='A'?'Außerhalb von B spielt A':(id==='A'?'A · Original':id+' · '+rangeText(g))+'   /   A+B spielt immer mit';
  const audible=audibleAt(audio.time);
@@ -3371,7 +3562,7 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['biabAdd','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
+ for(const id of ['biabAdd','syncCheck','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
@@ -3708,6 +3899,11 @@ const styleIdeas=[
  ['Blues-Rock · laid-back','Soulful midtempo blues rock, {tempo} BPM, 4/4. Relaxed backbeat, electric bass and restrained clean guitar riffs. Sparse fills, space for my own keyboard melody.'],
  ['Pop · Streicher','Chamber pop ballad, {tempo} BPM, 4/4. Warm bass, soft drums, acoustic guitar and subtle sustained strings. Leave the melody and piano part open.']
 ];
+// PG Music Windows song text. Keep the optional header free of style, title,
+// form and key fields so the target song can retain its arrangement.
+function biabSongText(plain,tempo){
+ return ['[Song]','[Tempo '+tempo+']','[Chords]',plain,'[ChordsEnd]','[SongEnd]'].join('\n')
+}
 let styleIndex=0;
 $('bb').onclick=()=>{
  const data=bars.slice(0,count()),from=loop?loopBar+1:1,to=loop?loopLast():count(),section=sectionAt(selected+1);
@@ -3721,6 +3917,10 @@ $('bb').onclick=()=>{
  <div class="row wrap mt"><label>Von Takt<input id="first" type="number" min="1" max="${count()}" value="${from}"></label>
  <label>Bis Takt<input id="last" type="number" min="1" max="${count()}" value="${to}"></label>
  <small id="rangeInfo"></small></div>
+ <div id="tempoOption" class="partOptions mt">
+  <label><input id="bbTempo" type="checkbox" checked>Songtempo mitkopieren <strong>${kitNum(bpm)} BPM</strong></label>
+  <small id="tempoTip"></small>
+ </div>
  <div class="partOptions mt" id="partOptions" hidden>
   <label><input id="bbParts" type="checkbox">BiaB-Part-Marker a/b mitkopieren</label>
   <label id="carryLine" hidden><input id="bbCarry" type="checkbox"><span id="carryLabel"></span></label>
@@ -3730,7 +3930,7 @@ $('bb').onclick=()=>{
  <textarea id="clip" aria-label="BiaB-Akkordtext" readonly rows="2"></textarea>
  <div class="spread"><button class="primary" id="copy">Akkorde kopieren</button><small>4/4 · ${bpm} BPM</small></div>
  <p id="bad" role="status"></p>
- <p class="small">Im Song den Zieltakt anklicken und <strong>Strg + Umschalt + V</strong> drücken. In den aktuellen Song einfügen und alle kopierten Takte übernehmen. Tonart, Tempo und Form separat einstellen.</p>
+ <p class="small">Zieltakt in BiaB wählen und <strong>Strg + Umschalt + V</strong> drücken. „Akkorde“ aktivieren, alle kopierten Takte einfügen. <span id="tempoPaste"></span> Tonart und Songform separat einstellen.</p>
  <hr><h3>2 · Style suchen</h3>
  <p id="styleHint">Nach dem Einfügen den Suchtext kopieren. In BiaB 2027 mit <strong>Strg + F9</strong> den StylePicker öffnen, „Style Search (AI)“ wählen, Text einfügen und Enter drücken. Bestehende Filter gelten weiter.</p>
  <label class="mt">Klangrichtung<select id="genre">${styleIdeas.map(([label],i)=>'<option value="'+i+'">'+esc(label)+'</option>').join('')}</select></label>
@@ -3745,6 +3945,7 @@ $('bb').onclick=()=>{
  // The text is linear. Keep the entered markers on their exact bars.
  // Carry a preceding substyle to a partial excerpt only on explicit request.
  const parts=songForm.filter(x=>x.part&&x.bar<=count());
+ const sendTempo=$('bbTempo');
  const include=$('bbParts'),carry=$('bbCarry'),summary=$('partPreview');
  $('partOptions').hidden=!parts.length;
  include.checked=parts.length>0;
@@ -3757,6 +3958,11 @@ $('bb').onclick=()=>{
  function fill(){
   const l=+$('first').value,r=+$('last').value;
   $('copy').textContent='Akkorde kopieren';$('rangeInfo').textContent='';summary.textContent='';
+  $('bad').classList.remove('copied');
+  const withTempo=sendTempo.checked;
+  $('clip').rows=withTempo?6:2;
+  $('tempoTip').textContent=withTempo?'„Metadaten → Andere“ (Metadata → Other) aktivieren. Das Tempo gilt für den ganzen BiaB-Song, auch bei einem Ausschnitt.':'Kopiert den bisherigen Akkordtext ohne Tempovorgabe.';
+  $('tempoPaste').textContent='Nach der Stylewahl '+kitNum(bpm)+' BPM prüfen. '+(Number.isInteger(bpm)?'Falls nötig im Akkordblatt T'+bpm+' und Enter drücken.':'Dezimaltempo bitte besonders prüfen. Die Übernahme von Nachkommastellen ist unbestätigt.');
   $('carryLine').hidden=true;
   try{
    if(!Number.isInteger(l)||!Number.isInteger(r)||l<1||r>count()||r<l)throw Error('Bitte gültigen Bereich eingeben.');
@@ -3772,15 +3978,18 @@ $('bb').onclick=()=>{
     const show=[...markers].map(([bar,part])=>bar+part);
     summary.textContent='Marker in ACORDER · '+show.join(' · ')+(l>1?'  /  Im Ausschnitt · '+[...markers].map(([bar,part])=>(bar-l+1)+part).join(' · '):'');
     $('copy').textContent='Akkorde mit Markern kopieren'
-   }else if(parts.length)summary.textContent=include.checked?'Keine Marker im gewählten Bereich.':'Nur die Akkorde werden kopiert.';
+   }else if(parts.length)summary.textContent=include.checked?'Keine Marker im gewählten Bereich.':'Keine Part-Marker im Export.';
    const missing=data.slice(l-1,r).indexOf('');if(missing>=0)throw Error('Takt '+(l+missing)+' ist offen. Einen kürzeren Bereich wählen oder den Akkord ergänzen.');
-   $('clip').value=Harmony.biab(data.slice(l-1,r),markers,l);$('copy').disabled=false;$('bad').textContent='';
+   const plain=Harmony.biab(data.slice(l-1,r),markers,l);
+   $('clip').value=withTempo?biabSongText(plain,bpm):plain;
+   if(withTempo)$('copy').textContent=markers.size?'Akkorde, Tempo und Marker kopieren':'Akkorde und Tempo kopieren';
+   $('copy').disabled=false;$('bad').textContent='';
    $('rangeInfo').textContent=(r-l+1)+(l===r?' Takt':' Takte')+' · '+(l===from&&r===to&&loop?'Loop':'Auswahl')
   }catch(e){$('clip').value='';$('bad').textContent=e.message;$('copy').disabled=true}
  }
  function rangeChanged(){carry.checked=false;fill()}
  $('first').oninput=$('last').oninput=include.onchange=rangeChanged;
- carry.onchange=fill;fill();
+ carry.onchange=sendTempo.onchange=fill;fill();
  $('genre').value=String(styleIndex);
  function resetStyle(){
   $('copyStyle').textContent='Suchtext kopieren';$('copyStyle').disabled=!$('styleText').value.trim();
@@ -3797,8 +4006,10 @@ $('bb').onclick=()=>{
    const area=$(field),btn=$(button),msg=$(status);
    area.select();
    try{
-    await navigator.clipboard.writeText(area.value);
-    btn.textContent='Kopiert';msg.textContent=field==='clip'?'Jetzt in BiaB einfügen.':'Im StylePicker einfügen.'
+    const payload=field==='clip'?area.value.replace(/\r?\n/g,'\r\n'):area.value;
+    await navigator.clipboard.writeText(payload);
+    if(field==='clip')msg.classList.add('copied');
+    btn.textContent='Kopiert';msg.textContent=field==='clip'?(sendTempo.checked?kitNum(bpm)+' BPM mitkopiert · nach dem Einfügen prüfen.':'Ohne Tempo kopiert.'):'Im StylePicker einfügen.'
    }catch{msg.textContent='Text markiert. Mit Strg + C kopieren.'}
   }
  }
@@ -3990,7 +4201,7 @@ async function scanKit(files,folder=false,progress=()=>{}){
  return rows
 }
 let kitStop=()=>{};
-$('modal').addEventListener('close',()=>{if(!$('modal').open)kitStop()});
+$('modal').addEventListener('close',()=>{if(!$('modal').open){kitStop();if($('syncPanel')||$('bSetup'))$('inside').replaceChildren()}});
 async function openKit(files,mode,folder=false){
  if(!files.length||busy||processing||rec)return;
  if(!folder&&files.length===1&&/\.(?:mid|midi|smf)$/i.test(files[0].name))return checkMidiFile(files[0]);
@@ -4025,7 +4236,7 @@ async function openKit(files,mode,folder=false){
   <div class="spread wrap kActions">
    <button id="kReport" class="compact">Kit-Bericht (.json)</button>
    <label id="kAutoBox"><input type="checkbox" id="kAuto" checked>Akkorde für den Song schätzen</label>
-   <div class="row wrap"><button id="kCancel" class="ghost">Abbrechen</button><button id="kApply" class="primary">Übernehmen</button></div>
+   <div class="row wrap"><button id="kAsB" hidden>Als BiaB-Version …</button><button id="kCancel" class="ghost">Abbrechen</button><button id="kApply" class="primary">Übernehmen</button></div>
   </div>
   <small id="kNote">Der Bericht enthält relative Ordner- und Dateinamen, technische Daten und MIDI-Statistiken. Audiospuren und einzelne MIDI-Noten bleiben lokal. Vor dem Teilen Namen prüfen.</small>
  </div>`);
@@ -4097,6 +4308,8 @@ async function openKit(files,mode,folder=false){
   if(!picks.length)messages.unshift('Wähle mindestens eine Audiospur aus oder speichere den Bericht.');
   const blocked=!picks.length||mix||dupe||wrongTempo||wrongPos||tooLarge||tooMany;
   $('kCount').textContent=picks.length+' von '+group.length+' gewählt · '+kitSize(byteCount)+(extra()&&!wrongPos?' · ab '+kitNum(from(),3)+' s':'');
+  if(extra()&&picks.length>1)messages.push('Für eine alternative Begleitung „Als BiaB-Version“ wählen. A+B spielt sonst in beiden Fassungen mit.');
+  $('kAsB').hidden=!extra();$('kAsB').disabled=blocked;
   $('kMessage').textContent=messages.join('  ');
   $('kApply').disabled=blocked;
   $('kApply').textContent=extra()?'Spuren ergänzen':'Projekt laden';
@@ -4154,6 +4367,10 @@ async function openKit(files,mode,folder=false){
   $('kNote').textContent='Kit-Bericht erstellt · '+rows.length+' Dateien. Vor dem Weitergeben die enthaltenen relativen Dateinamen prüfen.'
  };
  $('kCancel').onclick=()=>{stop();$('modal').close()};
+ $('kAsB').onclick=()=>{
+  const {blocked,picks}=check();if(blocked||!extra())return;
+  kitStop();groupDialog(null,scope(),picks.map(r=>r.entry))
+ };
  $('kApply').onclick=async()=>{
   const {blocked,picks,alternatives,mismatch}=check();if(blocked)return;
   if((alternatives||mismatch)&&!confirm('Die Auswahl enthält unterschiedliche Tempi oder mehrere Schlagzeugvarianten. Trotzdem gemeinsam verwenden?'))return;
@@ -4161,16 +4378,163 @@ async function openKit(files,mode,folder=false){
   const dir=folders[+$('kFolder').value], name=dir?kitBase(dir):files.length===1&&/\.zip$/i.test(files[0].name)?initialName:'';
   const plan={name,tempo:tempo(),offset:from(),picks,autoChords:!extra()&&$('kAuto').checked,compareFile:extra()?null:selectedMidi()};
   const action=extra()?'add':'load';
-  kitStop();await importTracks([],action,null,plan)
+  if(extra())stop();else kitStop();await importTracks([],action,null,plan)
  };
  chooseFolder()
 }
+
+// Estimate each source once per tempo. Keep the samples local and release
+// the cached measurements when their AudioBuffers are no longer in use.
+const pulseMemo=new WeakMap();
+const syncMedian=a=>{const s=[...a].sort((a,b)=>a-b),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2};
+const syncNear=(a,b)=>Math.abs(a-b)<=Math.max(.055,.001*b);
+const signedMS=n=>(n>0?'+':'')+n+' ms';
+function scanRow(x,route){
+ const {buffer}=x,t=x.t||x;
+ let cached=pulseMemo.get(buffer);
+ if(!cached||cached.expected!==bpm){
+  let m={};
+  if(!t.take)try{m=SyncPulse.analyze(buffer,bpm)}catch{}
+  cached={expected:bpm,m};pulseMemo.set(buffer,cached)
+ }
+ const {m}=cached,ok=!!(m.stable&&m.confidence>=.65&&m.bpm>=30&&m.bpm<=300);
+ return {m,name:t.name,role:KitInfo.classify(t.source||t.name).role,route:route||lane(t),
+  offset:t.offset||0,ok,off:ok&&!syncNear(m.bpm,bpm),take:!!t.take}
+}
+async function scanAudio(sources,g=null,refs=[]){
+ let stop=false;
+ dialog('Synchronität prüfen','<p id="reading" role="status"></p><progress id="syncLoading"></progress><p class="small">Lokale Analyse · bis zu fünf Minuten je Spur</p><button id="syncStop">Abbrechen</button>');
+ $('syncStop').onclick=()=>{stop=true};
+ const all=[...sources,...refs],rows=[];
+ $('syncLoading').max=all.length;
+ for(let i=0;i<all.length;i++){
+  const x=all[i];
+  $('reading').textContent=(i+1)+' / '+all.length+' · '+(x.t||x).name;
+  await new Promise(resolve=>setTimeout(resolve,0));
+  if(stop)return null;
+  rows.push(scanRow(x,i<sources.length&&g?g.id:null));$('syncLoading').value=i+1
+ }
+ return rows
+}
+function pulseGroup(rows){
+ const usable=rows.filter(r=>r.ok),rates=usable.map(r=>r.m.bpm),v=syncMedian(rates);
+ const mixed=rates.length>1&&!rates.every(n=>syncNear(n,v));
+ const tempo=!rates.length||mixed?null:syncNear(v,bpm)&&!usable.some(r=>r.off)?bpm:Math.abs(v-Math.round(v))<=.02?Math.round(v):v;
+ return {tempo,mixed,bad:usable.filter(r=>r.off),usable}
+}
+function startGuess(a,b,g){
+ if(!g||!b.length||pulseGroup(b).tempo!==bpm||pulseGroup(a).mixed||a.some(r=>r.off)||b.some(r=>r.off))return null;
+ const period=60/bpm;
+ const wrap=s=>s-period*Math.round(s/period);
+ function phase(rows,ref){
+  const pool=rows.filter(r=>r.ok&&!r.m.octaveAdjusted&&r.m.phaseConfidence>=.65&&Number.isFinite(r.m.phase)&&r.role!=='vocal');
+  const drums=pool.filter(r=>r.role==='drums');
+  const values=(drums.length?drums:pool).map(r=>wrap(r.m.phase+(ref?r.offset-origin:0)));
+  if(!values.length||Math.max(...values)-Math.min(...values)>.065)return null;
+  return syncMedian(values)
+ }
+ const ref=phase(a,true),target=phase(b,false);
+ if(target==null||Math.abs(g.fine)>Math.min(500,period*550))return null;
+ // B is placed at start(first-1) minus the lead, so origin has already
+ // been included. Only the residual beat displacement belongs in fine.
+ let value=Math.round(1000*wrap((ref??0)-target));
+ if(Math.abs(value)>Math.min(250,period*420))return null;
+ if(Math.abs(value)<20)value=0;
+ return {value,base:ref==null?'Taktraster':'Version A'}
+}
+function syncReport(rows,g,stage=null){
+ const pending=!!stage,addOnly=pending&&!g;
+ const a=rows.filter(r=>r.route==='A'&&!r.take&&(!pending||g));
+ const b=g?rows.filter(r=>r.route===g.id):[];
+ const main=pending&&g?b:rows,res=pulseGroup(main),ref=pulseGroup(a);
+ const problems=[...res.bad,...(pending&&g?ref.bad:[])];
+ const warn=!!(problems.length||res.mixed||pending&&g&&ref.mixed);
+ const guess=addOnly||(!pending&&g&&g.tempo!==bpm)?null:startGuess(a,b,g);
+ const canEdit=guess&&Math.abs(guess.value-g.fine)>=25;
+ const label=kitNum(bpm)+' BPM',prefix=pending&&g?'BiaB':'Audio';
+ let title=!res.usable.length?'Tempo unklar':res.mixed?'Unterschiedliche Tempi':res.tempo!==bpm?prefix+' ≈ '+kitNum(res.tempo)+' BPM':prefix+' passt zu '+label;
+ if(pending&&g&&ref.bad.length&&!res.bad.length)title='Tempo von A weicht ab';
+ const drifts=[];
+ for(const r of problems){
+  if(drifts.some(d=>syncNear(r.m.bpm,d)))continue;
+  drifts.push(r.m.bpm)
+ }
+ let note=drifts.slice(0,3).map(n=>{
+  const diff=8*240*(1/n-1/bpm);
+  return kitNum(n)+' BPM liegen nach 8 Takten ca. '+kitNum(Math.abs(diff),2)+' s '+(diff>0?'hinter dem Raster.':'vor dem Raster.')
+ }).join(' ');
+ if(warn)note+=(note?' ':'')+'Ein fester Versatz kann das nicht ausgleichen. '+(pending&&g&&ref.bad.length&&!res.bad.length?'Projekttempo und Original prüfen.':'Tempo prüfen und BiaB-Spuren ggf. mit '+label+' neu erzeugen.');
+ else if(!res.usable.length)note='Kein stabiler Puls erkannt. Tempo und Einsatz bitte nach Gehör prüfen.';
+ else note='Kein deutlicher Tempounterschied messbar. Einsatz und Vorlauf separat prüfen.';
+ const asBoth=main.some(r=>r.route==='both'&&r.role!=='vocal'&&!r.take);
+ const hint=asBoth?'<small class="warn">A+B spielt in beiden Fassungen mit. Für eine alternative Begleitung die Dateien über „BiaB-Spuren“ laden.</small>':'';
+ let chosen=g?.fine,applied=false;
+ const timing=()=>{if(!pending||!g)return '';
+  try{return checkTiming({...g,fine:chosen,tempo:res.tempo??bpm},stage.durations)}
+  catch(e){return e.message}
+ };
+ const fmtRow=r=>`<div class="syncRow"><span>${r.route==='both'?'A+B':esc(r.route)}</span><span>${esc(r.name)}</span><span>${r.ok?'≈ '+kitNum(r.m.bpm)+(r.m.octaveAdjusted?'*':''):'–'}</span><span class="${r.ok?r.off?'warn':'ok':'syncInfo'}">${r.take?'MIDI':!r.ok?'unklar':r.off?'abweichend':'passt'}</span></div>`;
+ busy=false;$('close').hidden=false;
+ dialog('Synchronität prüfen',`<div class="stack mt" id="syncPanel">
+  <div id="syncSummary" role="status" class="${warn||!res.usable.length?'caution':''}"><small>Projekt · ${label}${g?' · '+esc(g.id)+' · '+rangeText(g)+' · Vorlauf '+g.lead+(g.lead===1?' Takt':' Takte'):''} · 4/4</small><strong>${title}</strong><p>${note}</p></div>
+  <div class="syncList"><div class="syncRow syncHeader"><span>Mix</span><span>Spur</span><span>BPM</span><span>Tempo</span></div>${rows.map(fmtRow).join('')}</div>
+  ${hint}
+  ${g?`<div class="syncActions"><p id="syncFineInfo"></p>${canEdit?'<button id="syncApplyFine"></button>':''}<small class="warn" id="syncLength"></small></div>`:''}
+  <small class="syncInfo">Schätzung aus bis zu 5 Minuten je Spur. ${rows.some(r=>r.ok&&r.m.octaveAdjusted)?'* Halbes oder doppeltes Tempo berücksichtigt. ':''}${rows.some(r=>!r.ok&&!r.take)?'„Unklar“ bedeutet zu wenig eindeutige Schläge. ':''}${g?'Die Beatlage verrät keinen Versatz um ganze Schläge oder Takte.':''}</small>
+  ${pending&&warn?'<label><input id="syncOverride" type="checkbox">Trotz Tempowarnung unverändert importieren</label>':''}
+  <div class="spread syncFoot">${pending?`<button id="syncBack">Zurück zur Auswahl</button><button id="syncProceed" class="primary" ${warn?'disabled':''}>${g?'Als B einsetzen':'Spuren ergänzen'}</button>`:'<button id="syncDone">Schließen</button>'}</div>
+ </div>`);
+ $('modal').scrollTop=0;
+ function paintFine(){
+  if(!g)return;
+  $('syncFineInfo').textContent=g.id+' · Versatz '+signedMS(chosen)+' · '+(guess?
+   (canEdit&&!applied?'Vorschlag '+signedMS(guess.value):'Beatlage im Toleranzbereich')+' (Bezug · '+guess.base+')':
+   'Kein sicherer Vorschlag für die Feinausrichtung.');
+  $('syncLength').textContent=timing();
+  if(canEdit)$('syncApplyFine').textContent=applied?'Vorschlag zurücknehmen':pending?'Versatz auf '+signedMS(guess.value)+' setzen':'Vorschlag in „Ausrichten“ öffnen'
+ }
+ paintFine();
+ if(canEdit)$('syncApplyFine').onclick=()=>{
+  if(!pending){groupDialog(g);$('bFine').value=guess.value;$('bFine').oninput();return}
+  applied=!applied;chosen=applied?guess.value:g.fine;paintFine()
+ };
+ if(!pending){$('syncDone').onclick=()=>$('modal').close();return}
+ $('syncBack').onclick=stage.back;
+ if(warn)$('syncOverride').onchange=()=>$('syncProceed').disabled=!$('syncOverride').checked;
+ $('syncProceed').onclick=async()=>{
+  if(busy||warn&&!$('syncOverride').checked)return;
+  if(g){
+   const proposal={...g,tempo:res.tempo??bpm,fine:chosen,pulseStatus:res.mixed?'mixed':res.tempo==null?'unknown':'measured'};
+   try{checkTiming(proposal,stage.durations)}catch(e){$('syncLength').textContent=e.message;return}
+   Object.assign(g,proposal)
+  }
+  await stage.accept()
+ }
+}
+$('syncCheck').onclick=async()=>{
+ if(busy||rec||processing)return;
+ const tracks=audio.tracks;
+ if(!tracks.length){say('Zuerst ein Projekt öffnen.');return}
+ work('Synchronität prüfen');
+ try{
+  const rows=await scanAudio(tracks);
+  if(!rows){done();return}
+  syncReport(rows,currentB())
+ }catch(e){done();issue(e)}
+};
+
 
 async function importTracks(files,mode,group=null,plan=null){
  if(busy||rec||processing)return;
  const restoring=mode==='restore', add=mode==='add'||mode==='biab';
  let p=restoring?pending:null;
  let info='';
+ const prior=group?$('bSetup'):add&&plan?$('kit'):null,previousTitle=$('mtitle').textContent;
+ function back(){
+  if(!prior){done();return}
+  busy=false;$('close').hidden=false;$('inside').replaceChildren(prior);$('mtitle').textContent=previousTitle;
+  $('modal').scrollTop=0
+ }
  work('Spuren vorbereiten');
  try{
   let embedded=null, raw=[], zipName=plan?.name||'';
@@ -4240,7 +4604,6 @@ async function importTracks(files,mode,group=null,plan=null){
    if(!buffer.length||buffer.duration<.005||buffer.duration>9001||buffer.duration+(t.offset||0)<=0)throw Error('Ungültige Spurlänge oder ungültiger Versatz.');
    arr.push({buffer,t,file})
   }
-  if(group)info=checkTiming(group,arr.map(a=>a.buffer.duration));
   let estimate=null;
   if(plan?.tempo&&!add)estimate={bpm:plan.tempo,origin:0,reliable:true,fixed:true};
   if(!p&&!add&&!estimate){
@@ -4249,7 +4612,20 @@ async function importTracks(files,mode,group=null,plan=null){
    if(!estimate||!Number.isFinite(estimate.bpm)||estimate.bpm<30||estimate.bpm>300||!Number.isFinite(estimate.origin)||estimate.origin<0||estimate.origin>=Math.max(...arr.map(a=>a.buffer.duration))-.05)estimate=null
   }
   const comparisonFile=!p&&!add&&plan?.compareFile?await inspectMidiRow(plan.compareFile):null;
-  // Keep the active project intact until the entire import has decoded.
+  if(add&&(group||plan)){
+   const refs=group?audio.tracks.filter(t=>lane(t)==='A'&&!t.take):[];
+   const rows=await scanAudio(arr,group,refs);
+   if(!rows){back();return}
+   if(group||rows.some(r=>r.off)||pulseGroup(rows).mixed){
+    syncReport(rows,group,{back,durations:arr.map(x=>x.buffer.duration),accept:async()=>{
+     try{busy=true;await install()}catch(e){done();issue(e)}
+    }});return
+   }
+  }
+  await install();
+  async function install(){
+  if(group)info=checkTiming(group,arr.map(a=>a.buffer.duration));
+  // Keep the active project intact until the entire import has decoded and passed review.
   if(p){
    newProject(p.title,p.bpm,p.origin,p.bars,p.notes&&typeof p.notes==='object'?p.notes:{},Number.isInteger(p.selected)?p.selected:0);
    demo=!!demoFiles;comparison=p.comparison||freshComparison();
@@ -4286,6 +4662,7 @@ async function importTracks(files,mode,group=null,plan=null){
   if(!p&&!add&&plan?.autoChords)await estimateChords(true);
   else if(info)say(info);
   if(add&&!group)say('Spuren ab '+kitNum(plan?.offset||0,3)+' s hinzugefügt. Einsatz und Wiederholungen unter ••• ändern.')
+  }
  }catch(e){done();issue(e)}
 }
 $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
@@ -4299,7 +4676,8 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>MIDI prüfen.</strong> Eine mitgelieferte MIDI-Datei kann im Importdialog als Vergleich gewählt werden. „MIDI prüfen“ zeigt die Auswertung oder öffnet eine lokale Datei. Die App erkennt eindeutige Akkordmarker und gleichzeitig gespielte Akkorde im 4/4-Takt (SMF 0 und 1). Kanal 10 bleibt außen vor. Keine Melodie wird automatisch harmonisiert. Starttakte bei Vorlauf anpassen. „Nur Lücken ergänzen“ behält die Audio-Vorschläge, „MIDI bevorzugen“ ersetzt abweichende Vorschläge. Erst die Bestätigung trägt sie dauerhaft ein. „Song schätzen“ prüft die offenen Takte erneut anhand der Audiospuren.</p>'+
  '<p><strong>Songform.</strong> Wähle im Akkordblatt den ersten Takt eines Abschnitts und öffne „Songform“. Pro Zeile einen Starttakt und einen Namen oder einen BiaB-Marker eintragen. „+ Zeile“ schlägt acht Takte Abstand vor. Den Start kannst du ändern. Der nächste Name oder das Songende begrenzt den Abschnitt. Klicke oben auf den Namen, um dorthin zu springen. „Abschnitt als Loop“ übernimmt die Länge einmalig für den Projektloop. Nach Änderungen der Songform den Loop bei Bedarf neu setzen. Die Notiz unter dem Akkordblatt gehört zur jeweiligen Seite.</p>'+
  '<p><strong>BiaB-Part-Marker.</strong> a und b setzen einen Substyle und können ein Fill im Takt davor auslösen. Sie sind unabhängig von der Wahl der Tonspuren A und B. Setze einen Marker auch ohne Namen oder wiederhole ihn im selben Abschnitt. „BiaB-Text“ überträgt auf Wunsch die ausdrücklich gesetzten Marker. Beginnt ein Ausschnitt mitten in einem Substyle, kannst du diesen am Anfang erneut setzen. Beim Einfügen in einen bestehenden Song kann ein zusätzlicher Marker ein weiteres Fill erzeugen.</p>'+
- '<p><strong>7 · BiaB vergleichen.</strong> Loop setzen und Akkorde über „BiaB-Text“ kopieren. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
+ '<p><strong>7 · BiaB vergleichen.</strong> Für einen Ausschnitt den Loop setzen. Über „BiaB-Text“ Akkorde und Songtempo kopieren. In BiaB mit Strg + Umschalt + V einfügen. „Chords“ und unter „Metadata“ auch „Other“ einschalten. Nach der Stylewahl das Tempo prüfen. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
+ '<p><strong>Synchronität.</strong> ACORDER prüft BiaB-Spuren vor dem Einsetzen. „Sync prüfen“ vergleicht alle geladenen Spuren mit dem Raster. Bei abweichendem Tempo wächst der Zeitabstand im Song. In diesem Fall die Begleitung mit dem Projekttempo neu erzeugen. Bei gleichem Tempo lässt sich oft ein fester Versatz schätzen. Einen Vorschlag nur nach Prüfung übernehmen. Vorlauf und ganze Takte bleiben manuell einstellbar.</p>'+
  '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ wiederholt 1, 2, 4 oder 8 Takte sowie exakt passende Songabschnitte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
  '<p><strong>N · Spur normalisieren.</strong> ACORDER sucht den höchsten Sample-Pegel der gesamten Quelldatei und passt alle Kanäle gemeinsam an. Wähle −6, −3 oder −1 dBFS. Der Regler wirkt danach. Gleiche Spitzen können unterschiedlich laut klingen. „Zurücksetzen“ entfernt die Korrektur. Ein Instrumentwechsel aktualisiert die Normalisierung.</p>'+
  '<p><strong>A/B angleichen.</strong> Wähle die BiaB-Version und bei Bedarf einen Loop. „Lautheit messen“ pausiert die Wiedergabe. Die integrierte Lautheit in LUFS berücksichtigt die Spurregler, Normalisierung, Mute, Solo und den B-Pegel. A bleibt die Referenz. Gemeinsame A+B-Spuren wie Gesang bleiben außerhalb der Messung und behalten ihren Pegel. Die übernommene Korrektur wirkt auf die gesamte gewählte B-Version. Der Spitzenschutz prüft nur den Messbereich. Nach Änderungen am Mix erneut messen. Beide Korrekturen gelten auch für den WAV-Mix und werden im Projekt gesichert.</p>'+
@@ -4422,12 +4800,12 @@ async function listSources(files){
  if(!entries.length)throw Error('Bitte BiaB als Audio exportieren und die WAV-Dateien oder das ZIP wählen. MIDI, SGU und MGU enthalten keine Audiospuren.');
  return entries
 }
-function groupDialog(existing=null,initial=scope()){
+function groupDialog(existing=null,initial=scope(),presetEntries=null){
  if(busy||rec||processing)return;
  const g=existing||{...initial,id:idForNewB(),lead:0,fine:0,tempo:bpm,volume:1,name:'',style:''};
  const oldTracks=audio.tracks.filter(t=>lane(t)===g.id);
- dialog(existing?g.id+' · BiaB ausrichten':'BiaB-Spuren hinzufügen',`<div class="stack mt bridgeForm">
- ${existing?'<small>'+oldTracks.length+' Spuren · '+g.tempo+' BPM · Originaldateien bleiben erhalten</small>':`
+ dialog(existing?g.id+' · BiaB ausrichten':'BiaB-Spuren hinzufügen',`<div id="bSetup" class="stack mt bridgeForm">
+ ${existing?'<small>'+oldTracks.length+' Spuren · '+(g.pulseStatus==='mixed'?'verschiedene Tempi':g.pulseStatus==='unknown'?'Tempo unklar':kitNum(g.tempo)+' BPM')+' · Originaldateien bleiben erhalten</small>':`
  <details><summary>So exportierst du in Band-in-a-Box</summary>
  <p>Bei ${bpm} BPM in 4/4 den Bereich einmal spielen lassen. In „Audio → Export Song as Audio File“ WAV wählen. Für Einzelspuren „One file per track“ einschalten, „Include Mix“ und beide Lead-ins ausschalten. Alternativ nur den Mix verwenden. Stille am Anfang beibehalten.</p></details>
  <label>Einzelspuren gemeinsam oder einen Mix wählen
@@ -4444,7 +4822,7 @@ function groupDialog(existing=null,initial=scope()){
  <label>Name dieser Version<input id="bName" maxlength="160" placeholder="z. B. Soul mit Gitarre" value="${esc(g.name)}"></label>
  <div class="warning" id="bError" role="status"></div>
  <div class="spread wrap">${existing?'<button id="removeB">Version entfernen</button>':'<small>Die Originalspuren bleiben erhalten.</small>'}
- <button id="importB" class="primary" ${existing?'':'disabled'}>${existing?'Übernehmen':'Als B einsetzen'}</button></div>
+ <button id="importB" class="primary" ${existing?'':'disabled'}>${existing?'Übernehmen':'Synchronität prüfen'}</button></div>
  </div>`);
  $('bLead').value=String(g.lead);
  let entries=[],revision=0,style=g.style;
@@ -4467,12 +4845,12 @@ function groupDialog(existing=null,initial=scope()){
  $('earlier').onclick=$('later').onclick=e=>{$('bFine').value=clamp(+$('bFine').value+(e.currentTarget.id==='later'?10:-10),-5000,5000);preview()};
  $('bStyle').onchange=()=>{style=$('bStyle').value};
  preview();
- if(!existing)$('bFiles').onchange=async()=>{
-  const n=++revision,files=Array.from($('bFiles').files);
+ async function selectFiles(files,selected=null){
+  const n=++revision;
   const list=$('bFilesList');
   submit.disabled=true;list.innerHTML='';error.textContent='Dateien prüfen …';
   try{
-   const items=await listSources(files);
+   const items=selected||await listSources(files);
    if(revision!==n)return;
    entries=items;
    const mix=/\b(mix|master|full mix|stereo mix|summe)\b/i;
@@ -4485,6 +4863,10 @@ function groupDialog(existing=null,initial=scope()){
    submit.disabled=false
   }catch(e){if(n===revision)error.textContent=e.message}
  };
+ if(!existing){
+  $('bFiles').onchange=()=>selectFiles(Array.from($('bFiles').files));
+  if(presetEntries)selectFiles([],presetEntries)
+ }
  if(existing)$('removeB').onclick=()=>{
   if(!confirm('Diese BiaB-Version mit allen zugehörigen Spuren aus dem Projekt entfernen?'))return;
   audio.pause();for(const t of oldTracks)audio.remove(t.id);
