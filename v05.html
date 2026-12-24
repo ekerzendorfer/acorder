@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.5</title>
+<title>ACORDER PRO · Hörwerkstatt 0.5a</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -199,6 +199,12 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 #kit .kLane{font-size:12px;width:72px}
 #kit #kMessage{font-size:12px;line-height:1.55;color:var(--sun);overflow-wrap:anywhere}
 #kit #kMessage:empty{display:none}
+#kit #kAutoBox{display:flex;align-items:center;gap:7px;cursor:pointer}
+#kAuto{accent-color:var(--mint);width:16px;height:16px}
+#draft{color:var(--sun);margin-bottom:10px}
+#draft.empty{color:var(--sub)}
+#scanProgress{display:block;width:100%;height:10px;accent-color:var(--mint);margin:12px 0}
+#scanParts{overflow-wrap:anywhere;margin-bottom:16px}
 #kit .kActions{padding-top:10px;border-top:1px solid var(--line)}
 #kit .kFoot{display:flex;align-items:center;gap:10px}
 #kit .kFoot small{max-width:480px}
@@ -216,7 +222,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5a</small></div>
 <div class="row"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -261,8 +267,8 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 </section>
 <div class="lower">
 <section class="gridbox">
-<div class="spread wrap"><div class="row"><h2>Akkordblatt</h2><span class="pill" id="filled"></span><button class="compact" id="batch" data-i="wave">Seite schätzen</button></div><div class="row"><button class="ghost compact" id="prev" aria-label="Vorige Takte" data-i="left"></button><span class="small" id="page"></span><button class="ghost compact" id="next" aria-label="Nächste Takte" data-i="right"></button></div></div>
-<div id="bars"></div><p class="small" id="draft" style="color:var(--sun);margin-bottom:10px" hidden>Gelb = Hörvorschlag. Takt anklicken, prüfen und mit ✓ eintragen. Nur eingetragene Akkorde werden exportiert.</p>
+<div class="spread wrap"><div class="row wrap"><h2>Akkordblatt</h2><span class="pill" id="filled" title="Bestätigte Takte im Song"></span><button class="compact" id="songGuess" data-i="wave" title="Offene Takte im ganzen Song aus der hörbaren Begleitung schätzen">Song schätzen</button><button class="compact" id="batch" title="Offene Takte dieser Seite mit allen hörbaren Spuren neu schätzen">Seite schätzen</button></div><div class="row"><button class="ghost compact" id="prev" aria-label="Vorige Takte" data-i="left"></button><span class="small" id="page"></span><button class="ghost compact" id="next" aria-label="Nächste Takte" data-i="right"></button></div></div>
+<div id="bars"></div><p class="small" id="draft" role="status" hidden></p>
 <div class="spread wrap"><button class="compact on" id="follow" aria-pressed="true">Mitlaufen an</button><div class="row wrap"><button id="paste" class="compact" data-i="edit">Mehrere Takte</button><button id="print" class="compact" data-i="print">Drucken</button><button id="bb" class="compact">BiaB-Text</button><button id="mid" class="compact" data-i="down">MIDI für Live</button></div></div>
 <hr><label class="small" for="note">Meine Idee für diesen Abschnitt</label><textarea class="mt" rows="2" id="note" placeholder="z. B. Takt 5–8 · Melodie stummschalten und am Piano beantworten …" maxlength="300"></textarea>
 </section>
@@ -1679,7 +1685,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     return {chroma,bass,strength:Math.min(1,Math.sqrt(energy/sum*2*N/count))};
   }
 
-  function guess(tracks,start,end){
+  function guess(tracks,start,end,requireThird=false){
     if(!Array.isArray(tracks) || !Number.isFinite(start) || !Number.isFinite(end) || end-start<0.16) return [];
     const chroma=new Float64Array(12), bass=new Float64Array(12);
     const slices=[];
@@ -1726,13 +1732,14 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       for(const [suffix,third,seventh] of shapes){
         const root=chroma[r], t=chroma[(r+third)%12], fifth=chroma[(r+7)%12],
               ext=seventh?chroma[(r+seventh)%12]:0;
+        if(requireThird && (t<.2 || fifth<.12 || t<chroma[(r+7-third)%12])) continue;
         if(root<.15 || (seventh && ext<.15) || chroma[(r+7-third)%12]>t+.35) continue;
         const sim=(root+t+fifth+ext)/Math.sqrt((seventh?4:3)*norm);
         const score=.81*sim+.09*bass[r]/bmax+.10*Math.min(root,t);
         candidates.push({name:names[r]+suffix,score:Math.min(1,score)});
       }
     }
-    return candidates.sort((a,b)=>b.score-a.score).filter(c=>c.score>.47).slice(0,3);
+    return candidates.sort((a,b)=>b.score-a.score).filter(c=>c.score>(requireThird ? .55 : .47)).slice(0,3);
   }
   window.ChordGuess=Object.freeze({guess});
 })();
@@ -1866,6 +1873,9 @@ function revealVersion(){
  }
 }
 function selectMix(mode,id=comparison.selected){
+ if((comparison.active!==mode||comparison.selected!==id)&&Object.keys(draft).length){
+  draft={};grid();if(!entryEdited)editor();tick()
+ }
  comparison.active=mode;comparison.selected=id;
  audio._mix();paintBridge();mix();revealVersion();changed()
 }
@@ -1910,7 +1920,7 @@ function render(){
   $('tag').textContent=demo?'Hörwerkstatt   /   Eigene Demo':'Hörwerkstatt   /   Audio-Projekt';
   $('summary').textContent=audio.tracks.length+(audio.tracks.length===1?' Spur':' Spuren')+'   ·   '+count()+(count()===1?' Takt':' Takte')+'   ·   4/4   ·   '+(gridInfo||(demo?'R&B  /  Neo-Soul':'Tempo und ersten Taktschlag prüfen'));
   $('end').textContent='/ '+fmt(audio.duration);
-  $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · Für Akkorde zuerst Bass und Other gemeinsam solo hören.';
+  $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · Mit „Song schätzen“ die Begleitung analysieren. Mit Solo die Spuren selbst wählen.';
   $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread">'+tagLane(t)+(t.cycle?'<span class="lane" title="Durchläufe dieser Spur">×'+t.cycle.times+'</span>':'')+'<div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
   for(const t of audio.tracks){
     const tr=$('tr'+t.id);
@@ -1922,7 +1932,6 @@ function render(){
   paintBridge();mix();draw();grid();editor();updateLoop();tick()
 }
 function mix(){
-  if(!rec&&!processing&&Object.keys(draft).length){draft={};grid();if(!entryEdited)editor();tick()}
   const audible=audibleAt(audio.time);
   for(const t of audio.tracks){
     const tr=$('tr'+t.id); tr.classList.toggle('off',!audible(t));
@@ -1997,7 +2006,7 @@ function trackPanel(t){
   };
   $('del').onclick=()=>{if(confirm('Diese Spur aus dem Projekt entfernen?')){audio.remove(t.id);forgetEmptyGroups();$('modal').close();changed();resizeGrid()}}
 }
-function resizeGrid(){if(origin>=audio.duration-.025)origin=0;render()}
+function resizeGrid(){draft={};if(origin>=audio.duration-.025)origin=0;render()}
 $('resetMix').onclick=()=>{for(const t of audio.tracks)audio.setTrack(t.id,{mute:false,solo:false});mix();changed()};
 function canvas(c,paint){
  const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
@@ -2117,6 +2126,7 @@ $('looplen').onchange=()=>{
 function setTempo(b,o){
  if(!Number.isFinite(b)||b<30||b>300||o<0||!Number.isFinite(o)||o>audio.duration-.05){say('30–300 BPM und einen gültigen Startpunkt wählen.');$('bpm').value=bpm;$('origin').value=origin;return}
  if(b!==bpm&&audio.tracks.some(t=>t.cycle))say('Das Raster ändert sich. Wiederholungen behalten ihre Dauer. Bei Bedarf über ••• neu einstellen.');
+ if(+b.toFixed(2)!==bpm||+o.toFixed(3)!==origin)draft={};
  gridInfo='Takt manuell eingestellt';bpm=+b.toFixed(2);origin=+o.toFixed(3);changed();
  if(comparison.groups.length){placeAll();audio.seek(audio.time)}
  render();tick(true)
@@ -2138,28 +2148,71 @@ $('timeline').onpointerdown=e=>{
  if(loop&&(t<audio.loop.start||t>=audio.loop.end)){changed();loop=false;updateLoop()}
  audio.seek(t);selectView(at());tick()
 };
-$('batch').onclick=()=>{
-
- const page=Math.floor(selected/8)*8;
- let found=0,open=0;
- for(let i=page;i<Math.min(page+8,count());i++){
-  if(bars[i])continue;
-  open++;
-  const ts=audio.tracks.filter(audibleAt(start(i)));
-  const g=ChordGuess.guess(ts,start(i),Math.min(start(i+1),audio.duration))[0];
-  if(g){draft[i]=g.name;found++}
- }
- if(!open){say('Alle Takte der Seite sind eingetragen. Mit „Vorschläge“ einen einzelnen Takt prüfen.');return}
- if(!found){say('Keine klaren Akkorde in den offenen Takten. Spurauswahl und Raster prüfen.');return}
- grid();editor();tick()
-};
+// The listening mix is left intact. For song scans, prefer harmonic instruments.
+// Explicit solos also allow unusual sources, e.g. a single arpeggiator part.
+function harmonySources(time){
+ const heard=audio.tracks.filter(audibleAt(time));
+ const tonal=heard.filter(t=>!/(?:^|[^a-z0-9])(?:drums?|percussion|perc|kick|snare|hi[ -]?hats?|cymbals?|claps?|shakers?|schlagzeug|sfx|fx|sweeps?|risers?|noise)(?![a-z])/i.test(t.name));
+ if(tonal.some(t=>t.solo))return tonal;
+ return tonal.filter(t=>!/(?:^|[^a-z0-9])(?:licks?|leads?|arp|arpeggio|vocals?|vox|gesang|melody|melodie)(?![a-z])/i.test(t.name))
+}
+async function estimateChords(whole){
+ if(busy||rec||processing)return;
+ if(entryEdited){say('Zuerst den Akkord mit ✓ bestätigen oder mit Esc verwerfen.');$('entry').focus();return}
+ const first=whole?0:pageOf(selected),last=whole?count():Math.min(first+8,count());
+ const open=[];
+ for(let i=first;i<last;i++)if(!bars[i])open.push(i);
+ if(!open.length){say('Alle Takte '+(whole?'des Songs':'dieser Seite')+' sind eingetragen. Mit „Vorschläge“ einen einzelnen Takt prüfen.');return}
+ // Commit in one step. Aborting a scan preserves the previous suggestions.
+ const result={...draft};
+ let stopped=false,found=0,used=false;
+ try{
+  if(whole){
+   work('Akkorde im Song schätzen');
+   $('inside').innerHTML='<p id="reading" role="status"></p><progress id="scanProgress" value="0" max="'+open.length+'"></progress><p id="scanParts" class="small"></p><button id="stopGuess">Schätzung abbrechen</button>';
+   $('stopGuess').onclick=()=>{stopped=true};
+  }
+  let nextPaint=0;
+  for(let k=0;k<open.length;k++){
+   const i=open[k],from=start(i),to=Math.min(start(i+1),audio.duration);
+   const ts=whole?harmonySources(from):audio.tracks.filter(audibleAt(from));
+   if(whole&&performance.now()>=nextPaint){
+    $('reading').textContent='Takt '+(i+1)+' von '+last+' · '+found+' Vorschläge';
+    $('scanProgress').value=k;
+    $('scanParts').textContent=ts.length?'Analyse mit '+ts.map(t=>t.name).join(' · '):'Keine hörbare Begleitspur';
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(stopped){say('Schätzung abgebrochen. Die bisherigen Einträge bleiben erhalten.');return}
+    nextPaint=performance.now()+36
+   }
+   delete result[i];
+   // A short final decay is not a new measure of harmony.
+   if(!ts.length||(whole&&to-from<len()*.5))continue;
+   used=true;
+   const g=ChordGuess.guess(ts,from,to,whole)[0];
+   if(g){result[i]=g.name;found++}
+  }
+  if(!used){say('Keine passende Begleitung. M und S prüfen. Die bisherigen Vorschläge bleiben erhalten.');return}
+  draft=result;grid();editor();tick();
+  say(found?found+(found===1?' Vorschlag':' Vorschläge')+' für '+open.length+(open.length===1?' offenen Takt.':' offene Takte.')+' Gelbe Akkorde mit ✓ bestätigen.':'Kein klarer Akkord. Bitte Begleitspuren und Taktbeginn prüfen.')
+ }catch(err){
+  console.warn('Akkordschätzung',err);
+  say('Schätzung fehlgeschlagen. Das Projekt bleibt geöffnet. Einzelnen Takt mit „Vorschläge“ prüfen.')
+ }finally{if(whole)done()}
+}
+$('batch').onclick=()=>estimateChords(false);
+$('songGuess').onclick=()=>estimateChords(true);
 function grid(){
  const n=count(),page=pageOf(selected),locked=!!rec||processing;
- $('filled').textContent=bars.slice(0,n).filter(Boolean).length+' / '+n;
+ const confirmed=bars.slice(0,n).filter(Boolean).length;
+ $('filled').textContent=confirmed+' / '+n+' bestätigt';
  $('prev').disabled=locked||page===0;$('next').disabled=locked||page+8>=n;
  $('page').textContent='Takte '+(page+1)+'–'+Math.min(page+8,n);
  $('note').value=notes[page]||'';
- $('draft').hidden=!bars.slice(page,Math.min(page+8,n)).some((s,k)=>!s&&draft[page+k]);
+ const pendingBars=Object.keys(draft).map(Number).filter(i=>i<n&&!bars[i]);
+ const onPage=pendingBars.some(i=>i>=page&&i<page+8);
+ $('draft').hidden=!pendingBars.length&&confirmed>0;
+ $('draft').classList.toggle('empty',!pendingBars.length);
+ $('draft').textContent=!pendingBars.length?'Noch keine Akkorde. Tempo und Taktbeginn prüfen, dann „Song schätzen“ wählen oder einen Akkord eingeben.':pendingBars.length+(pendingBars.length===1?' Vorschlag':' Vorschläge')+' im Song. '+(onPage?'Gelbe Akkorde prüfen und mit ✓ eintragen.':'Erster offener Vorschlag in Takt '+(pendingBars[0]+1)+'.')+' Nur bestätigte Akkorde werden gespeichert und exportiert.';
  $('bars').innerHTML=bars.slice(page,Math.min(page+8,n)).map((s,k)=>{
   const i=page+k,parts=(s||draft[i]||'—').trim().split(/\s+/);
   const symbols=parts.map(part=>'<span class="symbol">'+esc(part)+'</span>').join(' · ');
@@ -2321,7 +2374,7 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['biabAdd','styles','original','arrangement','versions','editB','bLevel','focusB','preset','midiin','precount','open','save','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
+ for(const id of ['biabAdd','styles','original','arrangement','versions','editB','bLevel','focusB','preset','midiin','precount','open','save','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
@@ -2530,7 +2583,7 @@ $('paste').onclick=()=>{
  const rows=$('bulk').value.trim().split(/\n+/).flatMap(v=>v.trim().replace(/^\||\|$/g,'').split('|'));
  if(!$('bulk').value.trim()||selected+rows.length>count()){$('error').textContent='Bitte 1 bis '+(count()-selected)+' Takte eingeben.';return}
  const seq=rows.map(s=>Harmony.bar(s));if(seq.includes(null)){$('error').textContent='Akkord in Takt '+(selected+seq.indexOf(null)+1)+' prüfen.';return}
- seq.forEach((s,i)=>bars[selected+i]=s.map(c=>c.name).join(' '));changed();$('modal').close();choose(selected,false)
+ seq.forEach((s,i)=>{delete draft[selected+i];bars[selected+i]=s.map(c=>c.name).join(' ')});changed();$('modal').close();choose(selected,false)
  }
 };
 $('print').onclick=()=>{
@@ -2729,6 +2782,7 @@ async function openKit(files,mode,folder=false){
   <div id="kMessage" role="status"></div>
   <div class="spread wrap kActions">
    <button id="kReport" class="compact">Kit-Bericht (.json)</button>
+   <label id="kAutoBox"><input type="checkbox" id="kAuto" checked>Akkorde für den Song schätzen</label>
    <div class="row wrap"><button id="kCancel" class="ghost">Abbrechen</button><button id="kApply" class="primary">Übernehmen</button></div>
   </div>
   <small id="kNote">Der Bericht enthält relative Ordner- und Dateinamen sowie technische Daten aller Ordner. Er enthält weder Audio noch MIDI-Noten. Vor dem Teilen Namen prüfen.</small>
@@ -2799,7 +2853,7 @@ async function openKit(files,mode,folder=false){
   $('kMessage').textContent=messages.join('  ');
   $('kApply').disabled=blocked;
   $('kApply').textContent=extra()?'Spuren ergänzen':'Projekt laden';
-  $('kTempoBox').hidden=extra();$('kWhenBox').hidden=!extra();$('kBarBox').hidden=!extra()||$('kPlace').value!=='bar';
+  $('kAutoBox').hidden=extra();$('kTempoBox').hidden=extra();$('kWhenBox').hidden=!extra();$('kBarBox').hidden=!extra()||$('kPlace').value!=='bar';
   const tags=kitUnique(group.map(r=>r.bpm)), keys=kitUnique(group.map(r=>r.key));
   $('kKey').textContent=(tags.length?'Dateinamen · '+tags.slice(0,5).join(' / ')+' BPM':'Tempo im Dateinamen offen')+(keys.length?' · '+keys.slice(0,4).join(' / '):'')+'   ·   4/4';
   for(const r of group){
@@ -2852,7 +2906,7 @@ async function openKit(files,mode,folder=false){
   if((alternatives||mismatch)&&!confirm('Die Auswahl enthält unterschiedliche Tempi oder mehrere Schlagzeugvarianten. Trotzdem gemeinsam verwenden?'))return;
   if(!extra()&&!replace())return;
   const dir=folders[+$('kFolder').value], name=dir?kitBase(dir):files.length===1&&/\.zip$/i.test(files[0].name)?initialName:'';
-  const plan={name,tempo:tempo(),offset:from(),picks};
+  const plan={name,tempo:tempo(),offset:from(),picks,autoChords:!extra()&&$('kAuto').checked};
   const action=extra()?'add':'load';
   kitStop();await importTracks([],action,null,plan)
  };
@@ -2973,8 +3027,8 @@ async function importTracks(files,mode,group=null,plan=null){
    if(!info)info=group.id+' · '+arr.length+' '+(arr.length===1?'Spur':'Spuren')+' ab Takt '+group.first+' · Mit A und B vergleichen.'
   }
   tick();done();
-  if(!p&&!add&&zipName&&estimate?.reliable&&!estimate.fixed&&/lyria|_stems/i.test(plan?.name||zipName)){$('batch').click()}
-  if(info)say(info);
+  if(!p&&!add&&plan?.autoChords)await estimateChords(true);
+  else if(info)say(info);
   if(add&&!group)say('Spuren ab '+kitNum(plan?.offset||0,3)+' s hinzugefügt. Einsatz und Wiederholungen unter ••• ändern.')
  }catch(e){done();issue(e)}
 }
@@ -2985,7 +3039,7 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>3 · Klang einstellen.</strong> „MIDI-Keyboard“ verbindet die MIDI-Eingänge. Klang und Pegel wirken auf dein Spiel. Bei 0 % hörst du nur die Begleitung. Über die Bildschirmklaviatur kannst du ohne Gerät aufnehmen. Ein Klick auf „Töne aus“ beendet hängende Töne.</p>'+
  '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
  '<p><strong>Spur wiederholen.</strong> Bei einer geladenen Audiospur über ••• die Wiederholung aktivieren. Starttakt, Länge und Anzahl einstellen. Überlänge wird je Durchlauf ausgelassen, fehlende Zeit bleibt still. Der Projektloop arbeitet unabhängig davon.</p><p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
- '<p><strong>6 · Akkorde.</strong> Bass und Other mit S solo schalten. „Seite schätzen“ füllt offene Takte probeweise. Gelbe Schätzungen prüfen und mit ✓ eintragen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
+ '<p><strong>6 · Akkorde.</strong> Beim Laden eines neuen Audioprojekts ist „Akkorde für den Song schätzen“ vorausgewählt. Bei gespeicherten Projekten und nach Änderungen am Raster „Song schätzen“ anklicken. Die App sucht in der hörbaren Begleitung nach Dur, Moll, maj7, m7 und 7. Sie lässt erkannte Schlagzeugspuren, Effekte, Gesang und Melodieinstrumente aus und macht höchstens einen Vorschlag pro offenem Takt. Mit S die Instrumente selbst wählen. „Seite schätzen“ verwendet alle hörbaren Spuren der acht sichtbaren Takte. „Vorschläge“ prüft auch beide Takthälften. Gelbe Akkorde bleiben beim Ändern der Lautstärke und bei M oder S stehen. Zum Aktualisieren erneut schätzen. Mit ✓ eintragen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
  '<p><strong>7 · BiaB vergleichen.</strong> Loop setzen und Akkorde über „BiaB-Text“ kopieren. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
  '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ springt dorthin und wiederholt 1, 2, 4 oder 8 Takte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
  '<p><strong>8 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
@@ -3183,7 +3237,7 @@ function groupDialog(existing=null,initial=scope()){
     const warning=checkTiming(r,oldTracks.map(t=>t.duration));
     const pos=audio.time;
     const moved=!sameRange(g,r);
-    Object.assign(existing,r);placeAll();audio.seek(pos);audio._mix();$('modal').close();changed();render();
+    Object.assign(existing,r);draft={};placeAll();audio.seek(pos);audio._mix();$('modal').close();changed();render();
     if(moved)focusGroup(existing);
     if(warning)say(warning);
     return
