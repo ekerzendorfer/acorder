@@ -4493,11 +4493,40 @@ async function renderTake(part,bank=sfBank){
  const external=sfVoice(part.preset);
  if(external&&!sfPreset(part.preset,bank))return audio.ctx.createBuffer(1,frames,midiRate);
  const offline=new OfflineAudioContext(external?2:1,frames,midiRate);
- for(const ev of part.notes){
-  const release=playUserNote(offline,offline.destination,part.preset,ev.note,ev.velocity,ev.start,bank);
-  release(ev.end)
+ // Feed a few seconds at a time into the same offline graph. Scheduling
+ // thousands of future sources at once makes the renderer process silent
+ // nodes for most of the song. Keep note-off, release tails and the synth's
+ // exclusive groups across windows. Leave two render blocks for rounding.
+ const events=part.notes.slice().sort((a,b)=>a.start-b.start);
+ let pos=0;
+ const schedule=until=>{
+  while(pos<events.length&&events[pos].start<until){
+   const ev=events[pos++];
+   const release=playUserNote(offline,offline.destination,part.preset,ev.note,ev.velocity,ev.start,bank);
+   release(ev.end)
+  }
+ };
+ if(events.length<40||part.duration<7||!offline.suspend||!offline.resume){
+  schedule(Infinity);return offline.startRendering()
  }
- return offline.startRendering()
+ const label=$('reading'),caption=label?.textContent;
+ let rendering;
+ for(;;){
+  if(label)label.textContent=caption+' · '+Math.floor(100*pos/events.length)+' %';
+  const next=events[pos].start+3;
+  schedule(next);
+  const halt=pos<events.length?Math.floor(events[pos].start*midiRate/128-2)*128:frames;
+  const more=halt>0&&halt<frames-128;
+  if(!more)schedule(Infinity);
+  const paused=more?offline.suspend(halt/midiRate):null;
+  if(!rendering)rendering=offline.startRendering();
+  else await offline.resume();
+  if(!paused)return rendering;
+  const finished=await Promise.race([paused.then(()=>false),rendering.then(()=>true)]);
+  if(finished)return rendering
+ }
+
+
 }
 function bankChangeOK(next){
  if(!sfReference||next.tag===sfReference.tag)return true;
