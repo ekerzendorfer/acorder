@@ -3385,8 +3385,12 @@ function chooseMidiParts(m,perf,hash){
   const add=adding(),from=+$('miFrom').value,to=add?+$('miTo').value:1;
   const tempo=add?bpm:+$('miBpm').value,through=$('miTail').checked?last:main;
   const scale=60/(tempo*ppq),begin=(from-1)*beatBar,at=(add?origin:0)+(to-1)*beatBar*scale;
-  const end=through*beatBar,stop=add?Math.min(end,begin+(audio.duration-at)/scale):end;
-  const duration=add?Math.min(audio.duration,at+(end-begin)*scale):at+(end-begin)*scale;
+  // Offline rendering rounds up to whole sample frames. Do not admit
+  // attacks from the next bar into the stray fraction of the last frame.
+  const boundary=origin+count()*len();
+  const projectEnd=Math.abs(audio.duration-boundary)<=1/midiRate+1e-8?boundary:audio.duration;
+  const end=through*beatBar,stop=add?Math.min(end,begin+(projectEnd-at)/scale):end;
+  const duration=add?Math.min(projectEnd,at+(end-begin)*scale):at+(end-begin)*scale;
   const valid=Number.isInteger(from)&&from>=1&&from<=through&&Number.isInteger(to)&&to>=1&&to<=count()&&tempo>=30&&tempo<=300&&duration>at;
   const force=d.tempoChanges||d.bpm!=null&&Math.abs(d.bpm-tempo)>.05;
   $('miOverrideWrap').hidden=!force;
