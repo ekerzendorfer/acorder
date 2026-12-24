@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.5f</title>
+<title>ACORDER PRO · Hörwerkstatt 0.5g</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -364,10 +364,75 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  .syncRow{grid-template-columns:35px minmax(0,1fr) 63px 80px;font-size:12px;gap:4px}
  #syncPanel .syncFoot button{flex-grow:1}
 }
+/* MIDI review */
+#modal:has(#midiCompare){width:min(858px,96vw);max-width:96vw;max-height:94dvh;padding:18px 22px;overscroll-behavior:contain}
+#modal:has(#midiCompare) h2{font-size:20px}
+#midiCompare{gap:12px;font-size:13px;margin-top:8px;overflow-wrap:anywhere;line-height:1.45}
+#midiCompare>* ,#midiCompare .mdColumns>*{min-width:0}
+#midiCompare .mdName{flex:1 1 270px}
+#midiName{font-size:15px;line-height:1.6}
+#midiSync{border-radius:8px;background:#172e2a;border:1px solid #3b6559;padding:10px 13px;color:#c3dad2;font-variant-numeric:tabular-nums}
+#midiSync strong{font-size:15px;color:var(--mint)}
+#midiSync .spread{gap:4px 14px}
+#midiSync .spread+div{margin-top:4px}
+#midiSync.mdAlert{background:#33291f;color:#f2dabe;border-color:#785637}
+#midiCompare .mdWarning,#midiSync.mdAlert strong,#mdOverrideBox,#mdReplaceBox,#midiTracks small.mdWarning{color:var(--sun)}
+#midiCompare label.row{display:flex;align-items:center;gap:7px;cursor:pointer}
+#midiCompare input[type=checkbox]{width:auto;margin:0;accent-color:var(--mint)}
+#midiRange{gap:6px 12px}
+#midiRange label{display:flex;align-items:center}
+#midiRange input[type=number]{width:75px}
+#midiAuto{margin-left:auto}
+#midiCompare .mdColumns{display:grid;grid-template-columns:1.57fr 1fr;gap:12px}
+#midiCompare .mdBox{background:#161b22;border:1px solid var(--line);border-radius:9px;padding:12px 14px;min-width:0}
+#midiCompare .mdHeading{display:flex;align-items:baseline;gap:3px 12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+#midiCompare small{font-size:12px;line-height:1.45}
+#midiTracks .mdTrackScroll{max-height:clamp(182px,28vh,295px);overflow:auto}
+#midiTracks table{width:100%;border-spacing:0;font-size:12.5px}
+#midiTracks th,#midiTracks td{text-align:left;padding:5px 5px}
+#midiTracks td{border-top:1px solid #2c343f}
+#midiTracks th{color:#b4c2d4;background:#212935;font-weight:550;position:sticky;top:0}
+#midiTracks td:first-child,#midiTracks .mdDim{color:var(--sub)}
+#midiTracks td:nth-child(3),#midiTracks th:nth-child(3){text-align:center}
+#midiTracks td:nth-child(4),#midiTracks th:nth-child(4){text-align:right;padding-right:10px}
+#midiTracks small{display:block;color:var(--sub);margin-top:6px}
+#midiTracks td small{margin-top:0;font-size:11px}
+#midiParts .mdChips{display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow:auto;margin:10px 0}
+#midiParts .mdChip{font-size:13px;font-weight:650;letter-spacing:.3px;padding:4px 9px;border-radius:6px;border:1px solid #38585b;color:var(--mint);background:#193431}
+#midiParts .mdChip.b{background:#212d48;border-color:#3a5479;color:#b6d2ff}
+#midiParts .mdChip.conflict{color:var(--sun);border-color:#795c3f;background:#33291f}
+#mdForm button{width:100%;margin-top:10px}
+#mdPartStatus:not(:empty){display:block;color:var(--mint);margin-top:7px}
+#mdEnd:not(:empty){display:block;margin-top:11px;padding-top:9px;border-top:1px solid var(--line)}
+#mdReplaceBox{margin-top:8px}
+#midiCompare .mdSheet{border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+#midiResult{font-size:14px}
+#mdCountRow{margin-top:6px}
+#midiCounts{font-size:13px;color:var(--ink)}
+#mdRows{margin-top:7px}
+#mdRows summary{cursor:pointer;color:#afcfff;padding-block:2px}
+#mdRows[open] summary{margin-bottom:6px}
+#mdAccept{margin-top:8px}
+#mdAccept small{flex:1 1 160px}
+#midiExplain:not(:empty){display:block;margin-top:7px}
+#midiCompare .mdFoot small{flex:1 1 170px}
+#mdPartStatus:empty,#mdEnd:empty,#midiExplain:empty{display:none}
+@media(max-width:740px){
+ #modal:has(#midiCompare){padding:14px}
+ #midiCompare .mdColumns{grid-template-columns:minmax(0,1fr)}
+ #midiRange{gap:6px}
+ #midiRange label{font-size:12px;flex-wrap:wrap}
+ #midiRange input[type=number]{width:58px;margin:0}
+ #midiAuto{margin-left:0}
+ #midiCompare .mdBox,#midiCompare .mdSheet{padding:10px}
+ #midiTracks table{font-size:12px}
+ #midiTracks th,#midiTracks td{padding:5px 3px}
+ #midiTable th,#midiTable td{padding:5px}
+}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5f</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5g</small></div>
 <div class="row wrap actions"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -759,7 +824,8 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       const format=typeof r.format==='string' && /^(?:PCM|Float|WAV \d+|SMF [012]|MP3|M4A|AAC|MP4|FLAC|OGG|OPUS|OGA|WEBM|AIF|AIFF)$/.test(r.format)?r.format:null;
       return {path,size:num(r.size),...meta,kind,format,duration:num(r.duration),rate:num(r.rate),
         channels:num(r.channels),bits:num(r.bits),tracks:num(r.tracks),division:num(r.division),
-        ...(kind==='midi'&&r.review?.data?{midiInfo:{noteOns:num(r.review.data.noteOns),notesWithoutChannel10:num(r.review.data.pitched),chordMarkers:num(r.review.data.chordMarkers),barsWithSuggestions:r.review.data.suggestions.length,tempoBpm:num(r.review.data.bpm),tempoChanges:r.review.data.tempoChanges,compatible4x4:r.review.data.compatible}}:{})};
+        ...(kind==='midi'&&r.review?.data?{midiInfo:{noteOns:num(r.review.data.noteOns),notesWithoutChannel10:num(r.review.data.pitched),chordMarkers:num(r.review.data.chordMarkers),barsWithSuggestions:r.review.data.suggestions.length,tempoBpm:num(r.review.data.bpm),tempoChanges:r.review.data.tempoChanges,compatible4x4:r.review.data.compatible,
+         playableTracks:r.review.data.trackInfo.filter(t=>t.notes).length,drumHits:r.review.data.noteOns-r.review.data.pitched,partMarkers:r.review.data.parts.length,leadBars:r.review.data.lead,endingBar:r.review.data.endingBar||null,isolatedMarkers:r.review.data.outliers.length}}:{})};
     })};
   }
   window.KitInfo=Object.freeze({inspect,classify,report});
@@ -1861,13 +1927,17 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
   p=8+size;
   const width=division*4,half=width/2,decoder=new TextDecoder();
   const spans=[],labels=[],tempi=new Set(),meters=new Set();
-  let noteOns=0,pitched=0,events=0,chordMarkers=0,otherText=0,skippedMarkers=0,end=0;
+  let noteOns=0,pitched=0,events=0,chordMarkers=0,skippedMarkers=0,end=0;
+  const trackInfo=[],texts=[],percussionStart=[];
+  let pgHeader=false,partBytes=null,lastNoteTick=0,firstPitched=Infinity;
   let found=0;
   while(found<tracks){
    const tag=id(),length=u32(),stop=p+length;check(stop<=v.byteLength);
    if(tag!=='MTrk'){p=stop;continue}
    found++;limit=stop;
    let running=0,tick=0,ended=false,trackName='';
+   const channels=new Set(),programs=new Set(),sounds=new Set(),keys=new Uint32Array(2048);
+   let notes=0,drumNotes=0,firstTick=null,lastTick=null,zeroOns=0,offs=0,commands=0,unmatched=0,instrument='';
    const text=[],down=new Int32Array(2048),pedal=new Uint8Array(16),held=new Set();
    function release(key){
     const n=down[key];if(n){spans.push([tick,key%128,-n]);down[key]=0}held.delete(key)
@@ -1888,23 +1958,39 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
      const type=read(),n=vlq(),after=p+n;check(after<=stop);
      if(type===47){check(n===0);ended=true;p=stop;break}
      if(type===81&&n===3){
-      const us=read()*65536+u16();if(us)tempi.add(us)
+      const us=read()*65536+u16();if(us){if(tick&&!tempi.size)tempi.add(500000);tempi.add(us)}
      }else if(type===88&&n===4){
       const top=read(),exponent=read();check(top&&exponent<=10);
       meters.add(top+'/'+2**exponent)
-     }else if([1,3,6,7].includes(type)&&n>0&&n<=128){
+     }else if(type===127&&n>=6&&bytes[p]===0&&bytes[p+1]===0&&bytes[p+2]===0&&bytes[p+3]===106&&bytes[p+4]===0){
+      pgHeader=true;
+      if(bytes[p+5]===6&&n>6&&n<=50006&&!partBytes)partBytes=bytes.subarray(p+6,after)
+     }else if([1,3,4,6,7].includes(type)&&n>0&&n<=128){
       const s=decoder.decode(bytes.subarray(p,after)).trim();
       if(type===3)trackName=s;
-      else if(s){check(text.length<50000,'Zu viele MIDI-Textmarken.');text.push([tick,s])}
+      else if(type===4)instrument=s;
+      else if(s){check(texts.length+text.length<50000,'Zu viele MIDI-Textmarken.');text.push([tick,s,type])}
      }
      p=after;continue
     }
     running=status;
     const cmd=status>>4,ch=status&15,a=read(),b=cmd===12||cmd===13?0:read();
     check(a<128&&b<128);
-    if(cmd===9&&b>0)noteOns++;
-    if(ch===9)continue; // General MIDI channel 10 is percussion.
     const key=ch*128+a;
+    commands++;channels.add(ch+1);
+    if(cmd===12)programs.add(a+1);
+    if(cmd===9&&b>0){
+     if(firstTick==null)firstTick=tick;
+     noteOns++;notes++;keys[key]++;sounds.add(ch+1);
+     if(ch===9){drumNotes++;if(tick<width*2&&percussionStart.length<7)percussionStart.push([tick,a])}
+     else firstPitched=Math.min(firstPitched,tick);
+     lastTick=tick
+    }else if(cmd===8||cmd===9){
+     if(cmd===9)zeroOns++;
+     offs++;
+     if(keys[key]){keys[key]--;lastTick=tick}else unmatched++
+    }
+    if(ch===9)continue; // Count drum attacks above, exclude them from harmony.
     if(cmd===9&&b>0){
      if(held.has(key))release(key);
      pitched++;down[key]++;spans.push([tick,a,1])
@@ -1921,22 +2007,117 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
    check(ended,'Die MIDI-Spur hat keine gültige Endmarke.');
    for(let k=0;k<down.length;k++)if(down[k])release(k);
    end=Math.max(end,tick);
-   // A bare "A" in a general marker track often names a section.
+   lastNoteTick=Math.max(lastNoteTick,lastTick??0);
+   const sorted=s=>[...s].sort((a,b)=>a-b);
+   trackInfo.push({number:found,name:trackName,instrument,channels:sorted(channels),noteChannels:sorted(sounds),programs:sorted(programs),
+    notes,drumNotes,zeroOns,offs,commands,unmatched,firstTick,lastTick,openNotes:notes-offs+unmatched,
+    kind:notes?notes===drumNotes?'drums':drumNotes?'mixed':'pitched':commands?'silent':text.length||trackName||instrument?'meta':'empty'});
    const named=/^(?:chords?|chord (?:symbols?|track)|akkord(?:e|spur)?|harmonie[n]?)$/i.test(trackName);
-   for(const [at,s] of text){
-    const prefix=/^(?:chord|akkord)\s*[:=]\s*(.+)$/i.exec(s);
-    const parsed=(prefix||named)?Harmony.bar(prefix?prefix[1]:s):null;
-    if(!parsed?.length){otherText++;continue}
-    chordMarkers++;
-    if(at%half!==0||(parsed.length===2&&at%width!==0)){skippedMarkers++;continue}
-    parsed.forEach((c,j)=>labels.push([at/half+j,c.name]))
-   }
+   for(const [at,s,type] of text)texts.push([at,s,type,named]);
    limit=v.byteLength
   }
+  percussionStart.sort((a,b)=>a[0]-b[0]);
+  // Evaluate the marker stream only after seeing the track names and the PG Music
+  // signature. A and B may be both chord roots and labels at the same tick.
+  const biab=pgHeader||trackInfo.some(t=>/\(\s*BB\s*\)\s*$/i.test(t.name));
   const meter=[...meters].join(' · '),compatible=!meters.size||(meters.size===1&&meters.has('4/4'));
   const bpm=tempi.size===1?Math.round(6000000000/[...tempi][0])/100:null;
-  const summary={format,tracks,division,noteOns,pitched,chordMarkers,otherText,skippedMarkers,meter,compatible,bpm,tempoChanges:tempi.size>1,barSpan:Math.ceil(end/width)};
+  const candidates=[],atTick=new Map(),writtenParts=new Map();
+  let endingBar=0,endingPart='',partConflicts=0,otherText=0,offGridParts=0;
+  function addPart(tick,part){
+   if(tick%width){offGridParts++;return}
+   const bar=tick/width+1;
+   if(writtenParts.has(bar)&&writtenParts.get(bar)!==part){writtenParts.set(bar,'');partConflicts++}
+   else writtenParts.set(bar,part)
+  }
+  for(const [at,s,type,named] of texts){
+   const prefix=/^(?:chord|akkord)\s*[:=]\s*(.+)$/i.exec(s);
+   const pgMark=biab&&type===6&&!prefix;
+   if(pgMark){
+    const ending=/^(?:([ab])[\s,.-]+)?ending(?:\s*\d+)?$/i.exec(s);
+    if(ending){
+     if(at%width===0){if(!endingBar||at/width+1<endingBar){endingBar=at/width+1;endingPart=(ending[1]||'').toUpperCase()}}
+     else offGridParts++;
+     continue
+    }
+    const part=/^([ab])\s*,\s*chorus\s*\d*$/i.exec(s)||/^(?:part|substyle)\s*[:=]?\s*([ab])$/i.exec(s);
+    if(part){addPart(at,part[1].toLowerCase());continue}
+   }
+   const parsed=(prefix||named||pgMark)?Harmony.bar(prefix?prefix[1]:s):null;
+   if(!parsed?.length){otherText++;continue}
+   const row={at,parsed,named,bare:pgMark&&/^[AB]$/i.test(s)?s.toLowerCase():''};
+   candidates.push(row);atTick.set(at,(atTick.get(at)||0)+1)
+  }
+  // Old BiaB files may contain only a private per-bar hint. Trust this
+  // layout as a hint only, after validating the whole payload. Text wins.
+  const pgParts=new Map();
+  if(biab&&partBytes&&partBytes.length<=50000&&partBytes.every(v=>v<=2)){
+   for(let i=0;i<partBytes.length;i++)if(partBytes[i])pgParts.set(i+1,partBytes[i]===1?'a':'b')
+  }
+  const otherChord=candidates.some(c=>!c.bare||c.at%width!==0);
+  const exact=[];
+  for(const c of candidates){
+   const {at,bare,parsed}=c,bar=at/width+1;
+   if(bare&&at%width===0&&atTick.get(at)>1&&!writtenParts.has(bar)&&
+      (!pgParts.has(bar)||pgParts.get(bar)===bare)){
+    addPart(at,bare);atTick.set(at,atTick.get(at)-1);continue
+   }
+   // A lone section letter in a known PG part slot is ambiguous without
+   // another marker. Keep it out of the chord sheet.
+   if(bare&&at%width===0&&atTick.get(at)===1&&!writtenParts.has(bar)&&(pgParts.get(bar)===bare||(!otherChord&&writtenParts.size>0))){
+    addPart(at,bare);continue
+   }
+   if(bare&&!otherChord&&!writtenParts.size&&!pgParts.size&&!c.named){
+    otherText++;continue
+   }
+   if(at%half!==0||(parsed.length===2&&at%width!==0)){skippedMarkers++;continue}
+   exact.push(c)
+  }
+  exact.sort((a,b)=>a.at-b.at);
+  const outliers=[];
+  // A sparse terminal marker hundreds of beats after the performance is
+  // not a reason to synthesize an ending or extend the harmonic range.
+  if(biab&&exact.length>1){
+   const last=exact.at(-1),prior=exact.at(-2);
+   if(last.at-Math.max(prior.at,lastNoteTick)>16*width&&
+      (last.parsed[0].name===exact[0].parsed[0].name||endingBar)){
+    outliers.push(Math.floor(exact.pop().at/width)+1)
+   }
+  }
+  let afterEnding=0;
+  for(const {at,parsed} of exact){
+   if(endingBar&&at>=(endingBar-1)*width){afterEnding++;continue}
+   chordMarkers++;
+   parsed.forEach((c,j)=>labels.push([at/half+j,c.name]))
+  }
+  const firstChordBar=labels.length?Math.floor(labels[0][0]/2)+1:0;
+  const lastChordBar=labels.length?Math.floor(labels.at(-1)[0]/2)+1:0;
+  // Detect a count-in from actual attacks. Early rests and melodic
+  // pickups alone are deliberately not sufficient evidence.
+  const countPattern=biab&&percussionStart.length===6&&
+   percussionStart.every(([t,k],j)=>k===percussionStart[0][1]&&Math.abs(t-division*[0,2,4,5,6,7][j])<=division*.06);
+  const lead=compatible&&countPattern&&firstPitched>=2*width&&
+   (firstChordBar===3||(!firstChordBar&&lastNoteTick>2*width))?2:0;
+  const sourceBar=1+lead;
+  const actualBars=Math.ceil(lastNoteTick/width);
+  const lastWrittenPart=[...writtenParts.keys()].reduce((a,b)=>Math.max(a,b),0);
+  const mainEnd=endingBar?endingBar-1:biab&&lastChordBar?lastChordBar:Math.max(lastChordBar,actualBars,lastWrittenPart);
+  const parts=[],partKind=writtenParts.size?'text':pgParts.size?'hint':'';
+  if(compatible)for(const [bar,part] of writtenParts.size?writtenParts:pgParts){
+   if(!part||bar<sourceBar||bar>mainEnd)continue;
+   if(writtenParts.size&&pgParts.has(bar)&&pgParts.get(bar)!==part)partConflicts++;
+   parts.push({bar,part})
+  }
+  parts.sort((a,b)=>a.bar-b.bar);
+  const summary={format,tracks,division,noteOns,pitched,chordMarkers,otherText,skippedMarkers,meter,compatible,bpm,tempoChanges:tempi.size>1,
+   barSpan:Math.max(0,mainEnd-lead),fileBars:Math.ceil(end/width),trackInfo,biab,sourceBar,lead,firstChordBar,lastChordBar,
+   parts,partKind,partConflicts,offGridParts,endingBar,endingPart,afterEnding,outliers,actualBars,lastNoteTick,mainEnd};
   if(!compatible)return {...summary,suggestions:[]};
+
+  // Complete BiaB markers have priority across the whole bar. A changing
+  // voicing in the second half must not introduce a spurious chord.
+  const chart=biab&&chordMarkers>0;
+  if(chart)spans.length=0;
   // Score only simultaneous pitches. A melody that outlines a triad is insufficient.
   const buckets=new Map(),explicit=new Map(),indices=new Set();
   const active=new Int32Array(128);
@@ -1975,7 +2156,8 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
   };
   const suggestions=[];
   for(const i of [...indices].sort((a,b)=>a-b)){
-   const k=2*i,a=best(k),b=best(k+1);
+   if(i<lead||endingBar&&i>=endingBar-1)continue;
+   const k=2*i,a=best(k),b=explicit.has(k)?explicit.get(k+1):best(k+1);
    if(!a||explicit.get(k+1)===null)continue;
    const source=explicit.has(k)||explicit.has(k+1)?'Marker':'Noten';
    suggestions.push([i,b&&a!==b?a+' '+b:a,source])
@@ -2407,7 +2589,8 @@ function midiSummary(m){
  const d=m.data;
  if(!d.compatible)return 'Taktart '+d.meter+' passt nicht zum 4/4-Raster';
  const n=d.suggestions.length;
- if(n)return n+(n===1?' Takt mit Vorschlag':' Takte mit Vorschlägen');
+ if(n)return n+(n===1?' Takt':' Takte')+(d.chordMarkers?' · '+d.chordMarkers+' Akkordmarker':' mit Vorschlägen')+(d.parts.length?' · '+d.parts.length+' Part-Marker':'');
+ if(d.parts.length)return d.parts.length+' Part-Marker';
  if(!d.noteOns&&!d.chordMarkers)return 'Keine Noten oder erkannten Akkordmarker';
  if(!d.pitched&&!d.chordMarkers)return 'Nur Kanal 10 · keine Akkordvorschläge';
  return 'Keine eindeutigen Akkorde im 4/4-Raster'
@@ -2422,7 +2605,7 @@ async function inspectMidiRow(r){
 function midiBadge(){
  $('midiInfo').hidden=!midiReview;
  $('midiInfo').textContent=midiReview?'MIDI · '+midiSummary(midiReview):'';
- $('midiCheck').title=midiReview?'MIDI-Datei prüfen und mit dem Akkordblatt vergleichen':'Eine lokale MIDI-Datei zum Vergleich wählen'
+ $('midiCheck').title=midiReview?'MIDI-Analyse erneut öffnen':'Spuren, Tempo, Akkorde und Songform einer lokalen MIDI-Datei prüfen'
 }
 function selectMidi(){
  if(!reviewReady())return;
@@ -2441,70 +2624,205 @@ $('midiCheck').onclick=()=>{
  if(midiReview)showMidi();else selectMidi()
 };
 $('midiFile').onchange=()=>checkMidiFile($('midiFile').files[0]);
+function midiTrackReport(d){
+ const silent=[],rows=d.trackInfo.map(t=>{
+  const label=t.name.replace(/\s+/g,' ').trim()||t.instrument||'Spur '+t.number;
+  const channels=t.noteChannels.length?t.noteChannels:t.channels;
+  const ch=channels.length>3?channels.length+' Kanäle':channels.join(', ')||'–';
+  let kind={meta:'Metadaten',empty:'Leer',silent:'Ohne Noten',pitched:'Noten',mixed:'Gemischt',drums:'Drums'}[t.kind];
+  const silentDrums=t.kind==='silent'&&(channels.includes(10)||/drum/i.test(label));
+  if(silentDrums){
+   kind='Keine Schläge';
+   silent.push('Spur '+t.number+' · '+(t.zeroOns?t.zeroOns+' Note-ons mit Anschlagstärke 0. ':'')+'Keine spielbaren Drumanschläge.')
+  }
+  const patch=t.programs.length?'Programm '+t.programs.slice(0,4).join(', ')+(t.programs.length>4?' …':''):'';
+  const sub=[t.instrument&&t.instrument!==label?t.instrument:'',patch].filter(Boolean).join(' · ');
+  return `<tr class="${silentDrums?'mdWarning':t.kind==='meta'?'mdDim':''}"><td>${t.number}</td><td>${esc(label)}${sub?'<small>'+esc(sub)+'</small>':''}</td><td title="${channels.join(', ')}">${ch}</td><td>${t.notes||t.commands?t.notes:'–'}</td><td>${kind}</td></tr>`
+ }).join('');
+ const unclosed=d.trackInfo.reduce((sum,t)=>sum+t.openNotes,0);
+ if(unclosed)silent.push(unclosed+' Noten ohne zugehöriges Ende. Notendauern prüfen.');
+ if(d.biab&&d.pitched)silent.push('BiaB-Spurnamen können Platzhalter sein. Programmnummern stammen aus der Datei.');
+ return `<div class="mdTrackScroll"><table><thead><tr><th>Nr.</th><th>Spur</th><th>Kanal</th><th>Noten</th><th>Inhalt</th></tr></thead><tbody>${rows}</tbody></table></div>`+
+  silent.map((message,i)=>'<small class="'+(i===silent.length-1&&d.biab&&d.pitched?'':'mdWarning')+'">'+esc(message)+'</small>').join('')
+}
 function showMidi(){
  if(!midiReview||!reviewReady())return;
  audio.pause();tick();
  const m=midiReview,d=m.data;
- const source=m.from||1,target=m.to||1;
- dialog('MIDI mit Akkordblatt vergleichen',`<div id="midiCompare" class="stack mt">
-  <div class="spread wrap"><strong id="midiName">${esc(m.name)}</strong><button class="compact" id="midiOther">Andere MIDI-Datei</button></div>
-  <div id="midiMeta" class="small"></div><strong id="midiResult"></strong>
-  <div id="midiExplain" class="small"></div>
-  <div id="midiRange" class="stack" hidden>
-   <div class="row wrap"><label>Ab MIDI-Takt <input id="midiFrom" type="number" min="1" max="50000" value="${source}"></label>
-   <label>Ab Projekttakt <input id="midiTo" type="number" min="1" max="${count()}" value="${target}"></label></div>
-   <div class="spread wrap"><span id="midiCounts" role="status" class="small"></span>
-    <label class="row small"><input type="checkbox" id="midiDiff">Nur Abweichungen</label></div>
-   <div id="midiTable"></div>
-   <div class="small">Gelbe Vorschläge bleiben vorläufig. Bestätigte Takte sind geschützt. „MIDI bevorzugen“ ersetzt auch abweichende Vorschläge. Takte ohne MIDI-Befund bleiben unverändert.</div>
-   <div class="row wrap"><button id="midiFill" class="primary">Nur Lücken ergänzen</button><button id="midiPrefer">MIDI bevorzugen</button></div>
+ if(!d){
+  dialog('MIDI prüfen','<p>'+esc(m.name)+'</p><p>'+esc(m.error)+'</p><button id="midiOther" class="mt">Andere MIDI-Datei</button>');
+  $('midiOther').onclick=selectMidi;return
+ }
+ const source=m.from||d.sourceBar,target=m.to||1;
+ const diffTempo=d.bpm!=null&&Math.abs(d.bpm-bpm)>.05;
+ const needsOverride=diffTempo||d.tempoChanges;
+ const haveMapping=d.compatible&&!!(d.suggestions.length||d.parts.length);
+ const metric=d.meter?d.meter+'-Takt':'Taktart fehlt';
+ const starts=d.noteOns+' Notenstarts',markerCount=d.chordMarkers+' Akkordmarker';
+ dialog('MIDI prüfen',`<div id="midiCompare" class="stack mt">
+  <div class="spread wrap"><div class="mdName"><strong id="midiName">${esc(m.name)}</strong>
+   <div id="midiMeta" class="small">${d.biab?'BiaB · ':''}SMF ${d.format} · ${d.tracks} ${d.tracks===1?'Spur':'Spuren'} · ${d.division} Ticks je Viertel · ${metric} · ${starts}</div></div>
+   <button id="midiOther" class="compact">Andere MIDI-Datei</button></div>
+  <div id="midiSync" role="status"></div>
+  <div id="midiRange" class="row wrap" ${haveMapping?'':'hidden'}>
+   <label>Ab MIDI-Takt <input id="midiFrom" type="number" min="1" max="50000" value="${source}"></label>
+   <span aria-hidden="true">→</span>
+   <label>Ab Projekttakt <input id="midiTo" type="number" min="1" max="${count()}" value="${target}"></label>
+   <button id="midiAuto" class="compact">Zurück auf Automatik</button>
   </div>
-  <small>Lokaler Vergleich. Audiospuren und Tempo bleiben unverändert. Nach dem Öffnen eines gespeicherten Projekts bei Bedarf die MIDI-Datei erneut wählen.</small>
+  <label class="row small" id="mdOverrideBox" hidden><input type="checkbox" id="midiOverride">Zuordnung trotz Tempowarnung nach Taktnummern verwenden</label>
+  <div class="mdColumns">
+   <div class="mdBox"><div class="mdHeading"><strong>Spuren</strong><small>${d.trackInfo.filter(t=>t.notes).length} mit Noten</small></div>
+    <div id="midiTracks">${midiTrackReport(d)}</div>
+   </div>
+   <div class="mdBox" id="mdForm"><div class="mdHeading"><strong>Songform</strong><small>${d.partKind==='hint'?'aus BiaB-Daten geschätzt':d.partKind==='text'?'aus Textmarkern':''}</small></div>
+    <div id="midiParts"></div>
+    <label class="row small" id="mdReplaceBox" hidden><input type="checkbox" id="mdReplace">Abweichende Marker ersetzen</label>
+    <button class="compact" id="midiPartsApply" disabled>Part-Marker ergänzen</button>
+    <small id="mdPartStatus" role="status"></small>
+    <small id="mdEnd"></small>
+   </div>
+  </div>
+  <div class="mdSheet">
+   <div class="spread wrap"><strong id="midiResult"></strong><small id="mdSource"></small></div>
+   <div class="spread wrap" id="mdCountRow">
+    <span id="midiCounts" role="status" class="small"></span>
+    <label class="row small"><input type="checkbox" id="midiDiff">Nur Abweichungen</label>
+   </div>
+   <details id="mdRows"><summary id="mdExpand">Akkorde im Detail</summary><div id="midiTable"></div></details>
+   <div id="mdAccept" class="row wrap">
+    <button id="midiFill" class="primary">Nur Lücken ergänzen</button><button id="midiPrefer">MIDI bevorzugen</button>
+    <small id="mdProtection">Bestätigte Takte sind geschützt. MIDI ergänzt vorläufige Vorschläge.</small>
+   </div>
+   <small id="midiExplain"></small>
+  </div>
+  <div class="spread wrap mdFoot"><small>Nur die Auswahl wird übernommen. Tempo und Audio bleiben unverändert.</small><button class="compact" id="mdDone">Schließen</button></div>
  </div>`);
  $('modal').scrollTop=0;
  $('midiOther').onclick=selectMidi;
- $('midiResult').textContent=midiSummary(m);
- if(!d){$('midiExplain').textContent=m.error;return}
- $('midiMeta').textContent=['SMF '+d.format,d.tracks+(d.tracks===1?' Spur':' Spuren'),d.division+' Ticks je Viertel',d.noteOns+' Notenstarts',d.chordMarkers+' erkannte Akkordmarker',d.meter?d.meter+'-Takt':'Taktart fehlt',d.tempoChanges?'Tempo wechselt':d.bpm?kitNum(d.bpm)+' BPM':'Tempo fehlt'].join(' · ');
+ $('mdDone').onclick=()=>$('modal').close();
+ $('midiResult').textContent=d.suggestions.length?'Akkordvergleich · '+d.suggestions.length+(d.suggestions.length===1?' Takt':' Takte'):midiSummary(m);
+ $('mdSource').textContent=d.chordMarkers?markerCount+(d.biab?' · Vorrang vor Noten':''):d.pitched?'Aus gleichzeitig gespielten Noten':'';
+ $('mdOverrideBox').hidden=!haveMapping||!needsOverride;
+ $('mdRows').hidden=$('mdCountRow').hidden=$('mdAccept').hidden=!d.suggestions.length;
  const tips=[];
- if(midiDraft.size)tips.push('Im Blatt stehen bereits MIDI-Vorschläge. Für einen neuen Vergleich über „Song schätzen“ zuerst die Audiovorschläge erneuern.');
- if(d.tempoChanges||d.bpm&&Math.abs(d.bpm-bpm)>.1)tips.push('Tempo weicht ab. Die Zuordnung folgt den Taktnummern.');
- if(!d.compatible)tips.push('Für diese Taktart bleibt die Audioanalyse verfügbar.');
- else if(!d.suggestions.length)tips.push('Die Audio-Vorschläge bleiben erhalten. Für die Schätzung braucht es gleichzeitig klingende Noten oder eindeutige Akkordmarker.');
- else tips.push('Zuordnung im 4/4-Raster. Vorlauf prüfen. Ein Klick auf eine Taktnummer öffnet den Takt im Blatt.');
- if(d.noteOns>d.pitched)tips.push('Kanal 10 wurde als Schlagzeug ausgelassen.');
- if(d.skippedMarkers)tips.push(d.skippedMarkers+' Marker außerhalb der Schläge 1 und 3 ausgelassen.');
- if(d.otherText)tips.push(d.otherText+' freie Textmarken ohne eindeutiges Akkordsymbol.');
+
+ if(d.afterEnding)tips.push(d.afterEnding+' Akkordmarker im Ending ausgelassen.');
+ if(d.skippedMarkers)tips.push(d.skippedMarkers+' Akkordmarker außerhalb der Schläge 1 und 3 ausgelassen.');
+ if(d.otherText)tips.push(d.otherText+' weitere Textmarken ohne eindeutiges Akkordsymbol.');
+ if(!d.suggestions.length&&d.compatible)tips.push('Für den Akkordvergleich braucht es Akkordmarker oder mehrere gleichzeitig klingende Töne. Die Audioanalyse bleibt verfügbar.');
+ if(d.partConflicts)tips.push('Widersprüchliche Part-Marker. Eindeutige Textmarker haben Vorrang.');
+ if(d.offGridParts)tips.push('Part-Marker außerhalb von Taktanfängen werden ausgelassen.');
+ if(midiDraft.size)tips.push('Im Blatt stehen bereits MIDI-Vorschläge.');
  $('midiExplain').textContent=tips.join(' ');
- if(!d.suggestions.length)return;
- $('midiRange').hidden=false;
- let rows=[];
+ const end=[];
+ if(d.compatible&&d.endingBar)end.push((d.endingPart?d.endingPart+' ':'')+'Ending ab MIDI-Takt '+d.endingBar);
+ if(d.compatible&&d.lastNoteTick)end.push('Letzte Note bis Takt '+d.actualBars+(d.bpm?' ('+kitNum(d.lastNoteTick*60/d.division/d.bpm,2)+' s)':''));
+
+ if(d.outliers.length)end.push('Isolierter Marker in Takt '+d.outliers.join(', ')+' ignoriert');
+ $('mdEnd').textContent=end.join(' · ');
+ let rows=[],partChanges=[];
+ const eligible=i=>i>=0&&i<count()&&audio.duration-start(i)>=len()*.5;
+ function syncText(from,to,valid){
+  const n=kitNum(bpm)+' BPM',unknown=!d.bpm||!d.meter;
+  const primary=d.tempoChanges?'MIDI mit Tempowechseln':d.bpm?'MIDI '+kitNum(d.bpm)+' BPM':'MIDI ohne Tempoangabe';
+  const description=!d.compatible?'Taktart passt nicht':!valid?'Starttakte prüfen':needsOverride?'Tempo weicht ab':unknown?'Raster prüfen':'Tempo passt';
+  const notes=[];
+  if(!d.compatible)notes.push('Das Akkordblatt erfordert durchgehend 4/4. Die Spuren sind unten aufgelistet.');
+  else if(!valid)notes.push('Bitte gültige Starttakte wählen.');
+  else{
+   if(diffTempo){
+    const shift=8*240*(1/d.bpm-1/bpm);
+    notes.push('Nach 8 Takten liegt das MIDI-Raster ca. '+kitNum(Math.abs(shift),3)+' s '+(shift>0?'hinter':'vor')+' dem Projekt.')
+   }
+   if(d.tempoChanges)notes.push('Ein festes Projekttempo kann den Tempowechseln nicht durchgehend folgen.');
+   else if(!d.bpm)notes.push('Zeitliche Übereinstimmung ohne Tempowert unbekannt.');
+   if(!d.meter)notes.push('Für den Vergleich wird 4/4 angenommen.');
+   if(d.lead)notes.push('Zweitaktiger Einzähler erkannt.');
+   else if(d.firstChordBar>1)notes.push('Erster Akkord in MIDI-Takt '+d.firstChordBar+'. Vorlauf prüfen.');
+   if(haveMapping){
+    const placement='MIDI-Takt '+from+(d.bpm?' ('+kitNum((from-1)*240/d.bpm,3)+' s)':'')+' → Projekttakt '+to+' ('+kitNum(start(to-1),3)+' s)';
+    notes.push(placement+(from===d.sourceBar&&to===1?'':' · manuell'))
+   }
+  }
+  $('midiSync').classList.toggle('mdAlert',!d.compatible||!valid||needsOverride||unknown);
+  $('midiSync').innerHTML=`<div class="spread wrap"><strong>${description}</strong><span>${primary} · Projekt ${n}</span></div>${notes.length?'<div>'+esc(notes.join(' '))+'</div>':''}`
+ }
  function compare(){
   const from=+$('midiFrom').value,to=+$('midiTo').value,n=count();
   const valid=Number.isInteger(from)&&from>=1&&from<=50000&&Number.isInteger(to)&&to>=1&&to<=n;
+  const allowed=valid&&d.compatible&&(!needsOverride||$('midiOverride').checked);
+  syncText(from,to,valid);
+  $('midiAuto').disabled=from===d.sourceBar&&to===1;
   rows=[];let gaps=0,diff=0,same=0,protectedBars=0,outside=0,replace=0;
   if(valid)for(const [bar,value,via] of d.suggestions){
    const i=bar-from+to;
-   if(bar<from-1||i>=n||i<0||audio.duration-start(i)<len()*.5){outside++;continue}
+   if(bar<from-1||!eligible(i)){outside++;continue}
    const previous=bars[i]||draft[i]||'';
    const fixed=!!bars[i],conflict=!!previous&&previous!==value;
    if(!previous)gaps++;else if(conflict)diff++;else same++;
    if(fixed)protectedBars++;else if(conflict)replace++;
    rows.push({i,value,previous,fixed,conflict,via})
   }
-  $('midiCounts').textContent=valid?[same+' gleich',diff+' abweichend',gaps+' Lücken',protectedBars+' bestätigt',outside?outside+' außerhalb':''].filter(Boolean).join(' · '):'Starttakte prüfen.';
-  $('midiFill').disabled=!gaps;$('midiPrefer').hidden=!replace;$('midiPrefer').disabled=!replace;
+  $('midiCounts').classList.toggle('mdWarning',!!diff||!valid||!!outside);
+  $('midiCounts').textContent=valid?[same+' gleich',diff+' abweichend',gaps+(gaps===1?' Lücke':' Lücken'),protectedBars+' bestätigt',outside?outside+' außerhalb':''].filter(Boolean).join(' · '):'Starttakte prüfen.';
+  $('midiFill').disabled=!allowed||!gaps;$('midiPrefer').hidden=!replace;$('midiPrefer').disabled=!allowed||!replace;
   $('midiFill').textContent='Nur Lücken ergänzen ('+gaps+')';
   $('midiPrefer').textContent='MIDI bevorzugen ('+(gaps+replace)+')';
+  $('mdProtection').textContent=replace?'„MIDI bevorzugen“ ersetzt abweichende Vorschläge. Bestätigte Takte bleiben geschützt.':gaps?'Neue Einträge bleiben Vorschläge, bis du sie bestätigst.':'Bestätigte Takte bleiben geschützt.';
   const display=$('midiDiff').checked?rows.filter(r=>r.conflict):rows;
   $('midiTable').innerHTML=display.length?'<table><thead><tr><th>Takt</th><th>Im Blatt</th><th>MIDI</th><th>Quelle</th></tr></thead><tbody>'+
     display.map(r=>'<tr'+(r.conflict?' class="diff"':'')+'><td><button class="compact" data-bar="'+r.i+'">'+(r.i+1)+'</button></td><td>'+esc(r.previous||'—')+(r.fixed?' ✓':'')+'</td><td>'+esc(r.value)+'</td><td>'+r.via+'</td></tr>').join('')+'</tbody></table>':
-    '<p class="small">'+(!rows.length?'Keine Zuordnung im gewählten Bereich.':'Keine abweichenden Akkordsymbole.')+'</p>';
+    '<p class="small">'+(!rows.length?'Kein Takt in diesem Bereich.':'Keine abweichenden Akkordsymbole.')+'</p>';
   if(valid){m.from=from;m.to=to}
+  const changes=[],conflicts=[],chips=[],mapped=new Set();
+  let skipped=0,already=0;
+  if(valid)for(const x of d.parts){
+   const bar=x.bar-from+to;
+   if(x.bar<from||!eligible(bar-1)){skipped++;continue}
+   mapped.add(bar);
+   const old=formIndex.get(bar)?.part;
+   const exists=old===x.part,conflict=!!old&&!exists;
+   if(exists)already++;
+   else (conflict?conflicts:changes).push({bar,part:x.part});
+   chips.push(`<span class="mdChip ${x.part}${conflict?' conflict':''}">${bar}${x.part}${exists?' ✓':conflict?' (bisher '+old+')':''}</span>`)
+  }
+  const missing=changes.length;
+  $('mdReplaceBox').hidden=!conflicts.length;
+  if(!conflicts.length)$('mdReplace').checked=false;
+  if($('mdReplace').checked)changes.push(...conflicts);
+  partChanges=allowed?changes:[];
+  const details=[missing?missing+' neu':'',already?already+' vorhanden':'',conflicts.length?conflicts.length+' abweichend':'',skipped?skipped+' außerhalb':''].filter(Boolean);
+  const additional=songForm.filter(x=>x.part&&x.bar>=to&&x.bar<=n&&x.bar<=to+d.mainEnd-from&&!mapped.has(x.bar)).length;
+  if(additional)details.push(additional+' weitere im Projekt bleiben erhalten');
+  $('midiParts').innerHTML=chips.length?'<div class="mdChips">'+chips.join('')+'</div><small>'+details.join(' · ')+'</small>':
+   '<small>'+(!valid?'Starttakte prüfen.':!d.parts.length?'Keine übertragbaren Part-Marker.':'Keine Part-Marker in diesem Bereich.')+'</small>';
+  $('midiPartsApply').hidden=!chips.length;
+  $('midiPartsApply').disabled=!partChanges.length;
+  $('midiPartsApply').textContent=$('mdReplace').checked?'Marker aktualisieren ('+changes.length+')':'Marker ergänzen ('+missing+')'
  }
+ function resetMapping(){
+  $('mdReplace').checked=false;$('midiOverride').checked=false;$('mdPartStatus').textContent='';compare()
+ }
+ $('midiAuto').onclick=()=>{$('midiFrom').value=d.sourceBar;$('midiTo').value=1;resetMapping()};
+ $('midiFrom').oninput=$('midiTo').oninput=resetMapping;
+ $('midiDiff').onchange=()=>{compare();if($('midiDiff').checked)$('mdRows').open=true};
+ $('mdReplace').onchange=$('midiOverride').onchange=compare;
+ $('midiPartsApply').onclick=()=>{
+  if(!reviewReady())return;
+  compare();if(!partChanges.length)return;
+  const result=new Map(songForm.map(x=>[x.bar,{...x}]));
+  for(const x of partChanges)result.set(x.bar,{bar:x.bar,name:result.get(x.bar)?.name||'',part:x.part});
+  const total=partChanges.length;
+  setSongForm([...result.values()]);changed();grid();tick();
+  $('mdReplace').checked=false;
+  $('mdPartStatus').textContent=total+' Marker übernommen. Abschnittsnamen bleiben erhalten.';
+  compare()
+ };
  function apply(prefer){
   if(!reviewReady())return;
-  compare();let added=0;
+  compare();if($(prefer?'midiPrefer':'midiFill').disabled)return;
+  let added=0;
   for(const {i,value} of rows){
    if(bars[i]||draft[i]===value||(!prefer&&draft[i]))continue;
    draft[i]=value;midiDraft.add(i);added++
@@ -2512,7 +2830,6 @@ function showMidi(){
   $('modal').close();grid();editor();tick();
   say(added+(added===1?' MIDI-Vorschlag':' MIDI-Vorschläge')+' ins Blatt übernommen. Bestätigte Takte bleiben erhalten.')
  }
- $('midiFrom').oninput=$('midiTo').oninput=$('midiDiff').onchange=compare;
  $('midiFill').onclick=()=>apply(false);$('midiPrefer').onclick=()=>apply(true);
  $('midiTable').onclick=e=>{const btn=e.target.closest('button[data-bar]');if(btn){$('modal').close();choose(+btn.dataset.bar)}};
  compare()
@@ -4673,7 +4990,8 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
  '<p><strong>Spur wiederholen.</strong> Bei einer geladenen Audiospur über ••• die Wiederholung aktivieren. Starttakt, Länge und Anzahl einstellen. Überlänge wird je Durchlauf ausgelassen, fehlende Zeit bleibt still. Der Projektloop arbeitet unabhängig davon.</p><p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
  '<p><strong>6 · Akkorde.</strong> Beim Laden eines neuen Audioprojekts ist „Akkorde für den Song schätzen“ vorausgewählt. Bei gespeicherten Projekten und nach Änderungen am Raster „Song schätzen“ anklicken. Die App sucht in der hörbaren Begleitung nach Dur, Moll, maj7, m7 und 7. Sie lässt erkannte Schlagzeugspuren, Effekte, Gesang und Melodieinstrumente aus und macht höchstens einen Vorschlag pro offenem Takt. Mit S die Instrumente selbst wählen. „Seite schätzen“ verwendet alle hörbaren Spuren der acht sichtbaren Takte. „Vorschläge“ prüft auch beide Takthälften. Gelbe Akkorde bleiben beim Ändern der Lautstärke und bei M oder S stehen. Zum Aktualisieren erneut schätzen. Mit ✓ einen Takt eintragen. „Seite übernehmen“ und „Song übernehmen“ bestätigen nur gelbe Vorschläge. Lücken und bestätigte Akkorde bleiben erhalten. „Rückgängig“ nimmt die letzte Sammelübernahme im aktuellen Raster zurück und schützt spätere Einzelkorrekturen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
- '<p><strong>MIDI prüfen.</strong> Eine mitgelieferte MIDI-Datei kann im Importdialog als Vergleich gewählt werden. „MIDI prüfen“ zeigt die Auswertung oder öffnet eine lokale Datei. Die App erkennt eindeutige Akkordmarker und gleichzeitig gespielte Akkorde im 4/4-Takt (SMF 0 und 1). Kanal 10 bleibt außen vor. Keine Melodie wird automatisch harmonisiert. Starttakte bei Vorlauf anpassen. „Nur Lücken ergänzen“ behält die Audio-Vorschläge, „MIDI bevorzugen“ ersetzt abweichende Vorschläge. Erst die Bestätigung trägt sie dauerhaft ein. „Song schätzen“ prüft die offenen Takte erneut anhand der Audiospuren.</p>'+
+ '<p><strong>MIDI prüfen.</strong> Öffne eine lokale MIDI-Datei (SMF 0 oder 1) oder wähle sie beim Audioimport als Vergleich. Die Tabelle zählt Notenstarts mit Anschlagstärke über null. Kanal 10 wird als Schlagzeug ausgewiesen und bei der Akkordschätzung ausgelassen. Bei BiaB haben die Akkordmarker Vorrang. „Akkorde im Detail“ vergleicht jeden Takt im 4/4-Raster. Ohne Marker wertet die App gleichzeitig klingende Noten aus. „Nur Lücken ergänzen“ behält Audio-Vorschläge. „MIDI bevorzugen“ ersetzt abweichende Vorschläge. Bestätigte Takte sind geschützt. „Song schätzen“ prüft offene Takte erneut über die Audiospuren.</p>'+
+ '<p><strong>MIDI und Songform.</strong> Ein erkannter Einzähler verschiebt nur den Vergleich. Die Starttakte sind frei wählbar. Bei Tempowarnung die Zuordnung vor der Übernahme prüfen. Das Projekttempo und die Audiospuren bleiben unverändert. „Marker ergänzen“ setzt fehlende a/b-Marker in der Songform. Abweichende Marker lassen sich mit eigener Freigabe aktualisieren. Namen und weitere Abschnitte bleiben erhalten. Ending und isolierte Schlussmarker werden getrennt angezeigt. Die MIDI-Datei selbst wird nicht eingebettet. Nach dem Öffnen eines gespeicherten Projekts bei Bedarf erneut auswählen.</p>'+
  '<p><strong>Songform.</strong> Wähle im Akkordblatt den ersten Takt eines Abschnitts und öffne „Songform“. Pro Zeile einen Starttakt und einen Namen oder einen BiaB-Marker eintragen. „+ Zeile“ schlägt acht Takte Abstand vor. Den Start kannst du ändern. Der nächste Name oder das Songende begrenzt den Abschnitt. Klicke oben auf den Namen, um dorthin zu springen. „Abschnitt als Loop“ übernimmt die Länge einmalig für den Projektloop. Nach Änderungen der Songform den Loop bei Bedarf neu setzen. Die Notiz unter dem Akkordblatt gehört zur jeweiligen Seite.</p>'+
  '<p><strong>BiaB-Part-Marker.</strong> a und b setzen einen Substyle und können ein Fill im Takt davor auslösen. Sie sind unabhängig von der Wahl der Tonspuren A und B. Setze einen Marker auch ohne Namen oder wiederhole ihn im selben Abschnitt. „BiaB-Text“ überträgt auf Wunsch die ausdrücklich gesetzten Marker. Beginnt ein Ausschnitt mitten in einem Substyle, kannst du diesen am Anfang erneut setzen. Beim Einfügen in einen bestehenden Song kann ein zusätzlicher Marker ein weiteres Fill erzeugen.</p>'+
  '<p><strong>7 · BiaB vergleichen.</strong> Für einen Ausschnitt den Loop setzen. Über „BiaB-Text“ Akkorde und Songtempo kopieren. In BiaB mit Strg + Umschalt + V einfügen. „Chords“ und unter „Metadata“ auch „Other“ einschalten. Nach der Stylewahl das Tempo prüfen. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
