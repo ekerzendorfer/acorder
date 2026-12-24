@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.5c</title>
+<title>ACORDER PRO · Hörwerkstatt 0.5d</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -266,10 +266,26 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 #wavFilename{border-top:1px solid var(--line);padding-top:12px}
 #wavProgress{width:100%;height:10px;accent-color:var(--mint)}
 @media(max-width:600px){header .actions{width:100%;gap:5px}header .actions button{padding:7px;gap:4px;font-size:12px}#help{margin-left:auto}}
+.strip .row button{flex:none}
+.strip .row input{flex:1;width:0}
+.strip .norm{border-color:#496b66;color:var(--mint)}
+.strip .norm.on,#abMatch.on{background:#234e44;color:#b1ffe5;border:1px solid #55b597}
+#abMatch.recheck{color:var(--sun);border-color:#997344}
+.gainBox{width:min(434px,74vw);gap:13px}
+.gainBox>*{min-width:0;overflow-wrap:anywhere}
+.gainBox small{display:block;line-height:1.55}
+.gainBox label{color:var(--sub);font-size:13px}
+.gainBox select{width:100%;font-size:14px;color:var(--ink)}
+.gainBox .wavCard{display:grid;gap:8px;font-size:13px}
+.gainBox .gainResult{border-top:1px solid var(--line);padding-top:9px;color:var(--mint);font-size:15px;font-weight:600}
+.gainBox .wavWarn:empty{display:none}
+.gainBox progress{accent-color:var(--mint);width:100%}
+@media(max-width:850px){.strip .row{gap:3px}.strip .row button{width:20px}.strip .row input{margin:0 0 0 3px}}
+@media(max-width:500px){:root{--track:142px}.track .strip .row{gap:2px}.gainBox{width:min(420px,76vw)}}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5c</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.5d</small></div>
 <div class="row wrap actions"><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -302,6 +318,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
   <select id="versions" aria-label="BiaB-Version"></select>
   <button class="compact" id="focusB" title="Zum eingesetzten Bereich springen">Zum Einsatz</button>
   <label class="row" for="bLevel">B-Pegel <input id="bLevel" type="range" min="0" max="150" step="1"><output id="bPct" for="bLevel"></output></label>
+  <button class="compact" id="abMatch" title="Lautheit der Begleitungen vergleichen">A/B angleichen</button>
   <button class="compact" id="editB">Ausrichten</button>
  </div>
  <small id="routeInfo"></small>
@@ -1149,6 +1166,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
   function peaksOf(buffer) {
     const n = buffer.length, bins = 1800;
     const out = new Float32Array(bins);
+    let samplePeak=0;
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const samples = buffer.getChannelData(ch);
       for (let i = 0; i < bins; i++) {
@@ -1158,11 +1176,13 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
         for (let k = first; k < limit; k++) {
           const a = Math.abs(samples[k]);
           if (a > p) p = a;
+          if (!Number.isFinite(a)) samplePeak=NaN;
         }
+        samplePeak=Math.max(samplePeak,p);
         out[i] = Math.min(1, p);
       }
     }
-    return out;
+    return {peaks:out,samplePeak};
   }
 
   const routeFade=.005;
@@ -1203,7 +1223,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     addBuffer(buffer, name = 'Audio') {
       if (!buffer || !(buffer.duration > 0) || !buffer.getChannelData) throw new Error('Die Audiospur ist leer oder ungültig.');
       const t = {id: ++this._id, name: String(name), buffer, duration: buffer.duration,
-        offset: 0, volume: 1, mute: false, solo: false, peaks: peaksOf(buffer)};
+        offset: 0, volume: 1, mute: false, solo: false, normDb:0, normTarget:null, ...peaksOf(buffer)};
       const bus = this.ctx.createGain();
       bus.connect(this.master);
       this._outputs.set(t.id, bus);
@@ -1212,6 +1232,20 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (this.playing) this.seek(this.time);
       return t;
     }
+    normFor(t,target) {
+      if(![-6,-3,-1].includes(target)||!Number.isFinite(t.samplePeak)||!(t.samplePeak>0))return null;
+      const db=target-20*Math.log10(t.samplePeak);
+      return db<=30&&db>=-120?db:null
+    }
+    normalize(t,target) {
+      const db=this.normFor(t,target);
+      t.normTarget=db===null?null:target;
+      t.normDb=db??0
+    }
+    replaceTake(t,part,buffer) {
+      Object.assign(t,{take:part,buffer,duration:buffer.duration,...peaksOf(buffer)});
+      this.normalize(t,t.normTarget)
+    }
     setTrack(id, values) {
       const t = this.tracks.find(track => track.id === +id);
       if (!t) return;
@@ -1219,6 +1253,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       if (values.name !== undefined) t.name = String(values.name);
       if (values.offset !== undefined) t.offset = Math.max(-t.duration, number(values.offset, old));
       if (values.volume !== undefined) t.volume = clamp(number(values.volume, t.volume), 0, 2);
+      if (values.normTarget !== undefined) this.normalize(t,values.normTarget);
       if (values.mute !== undefined) t.mute = !!values.mute;
       if (values.solo !== undefined) t.solo = !!values.solo;
       this._mix();
@@ -1226,14 +1261,13 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       return t;
     }
     // Live and offline use the same mute, solo and group decisions.
-    levelsAt(at) {
-      const bus=this.route?.(at) || (()=>1);
+    levelsAt(at,bus=this.route?.(at) || (()=>1)) {
       const solo=this.tracks.some(t=>t.solo && bus(t)>0);
-      return t=>t.mute || (solo && !t.solo) ? 0 : t.volume*bus(t);
+      return t=>t.mute || (solo && !t.solo) ? 0 : t.volume*bus(t)*10**(t.normDb/20);
     }
     // Render a bounded section on a separate clock. Reuse the decoded buffers,
     // voice scheduling and bus automation, without touching the live transport.
-    async renderStereo(from,frames,rate) {
+    async renderStereo(from,frames,rate,fixedLevels=null) {
       const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
       if(!Offline)throw Error('Dieser Browser unterstützt keinen Offline-Mix mit Web Audio.');
       const ctx=new Offline(2,frames,rate), stage=new StudioAudio();
@@ -1242,8 +1276,8 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       master.gain.value=this.master.gain.value;
       master.connect(ctx.destination);
       const to=from+frames/rate;
-      const points=[from,...(this.routeEdges?.()||[]).filter(at=>at>from&&at<to)];
-      const levels=points.map(at=>this.levelsAt(at));
+      const points=fixedLevels?[from]:[from,...(this.routeEdges?.()||[]).filter(at=>at>from&&at<to)];
+      const levels=fixedLevels?[fixedLevels]:points.map(at=>this.levelsAt(at));
       for(const t of this.tracks){
         const values=levels.map(level=>level(t));
         if(!values.some(v=>v>0))continue;
@@ -1863,6 +1897,73 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
  window.MidiHarmony=Object.freeze({analyze,file,maxBytes})
 })();
 
+/* Stereo programme loudness. K weighting, overlapping 400 ms windows
+   and the absolute / relative gates from BS.1770. Peak is sample peak. */
+(()=>{
+ 'use strict';
+ const {abs,max}=Math, gate=Math.pow(10,(-70+.691)/10);
+ function create(rate){
+  if(!Number.isFinite(rate)||rate<4000||rate>768000)throw Error('Ungültige Abtastrate für die Lautheitsmessung.');
+  // Two biquads with coefficients adapted to the actual Web Audio rate.
+  const k=Math.tan(Math.PI*1681.974450955533/rate),q=k/.7071752369554196,
+        h=10**(3.999843853973347/20),m=h**.4996667741545416,d=1+q+k*k,
+        b0=(h+m*q+k*k)/d,b1=2*(k*k-h)/d,b2=(h-m*q+k*k)/d,
+        a1=2*(k*k-1)/d,a2=(1-q+k*k)/d,
+        u=Math.tan(Math.PI*38.13547087602444/rate),v=u/.5003270373238773,
+        c1=2*(u*u-1)/(1+v+u*u),c2=(1-v+u*u)/(1+v+u*u);
+  let l1=0,l2=0,l3=0,l4=0,r1=0,r2=0,r3=0,r4=0;
+  let frames=0,peak=0,hop=0,next=Math.round(rate/10),energy=0,total=0,n=0;
+  const last=new Float64Array(4);
+  // Fixed memory. Bin only for the relative gate, retain actual energy sums.
+  // 0.01 LU resolution from -70 LUFS up through the Float32 signal range.
+  const sums=new Float64Array(92001),counts=new Uint32Array(sums.length);
+  let lo=sums.length,hi=-1;
+  function finishHop(){
+   last[hop%4]=energy;energy=0;hop++;
+   next=Math.round((hop+1)*rate/10);
+   if(hop<4)return;
+   const power=(last[0]+last[1]+last[2]+last[3])/(frames-Math.round((hop-4)*rate/10));
+   if(!Number.isFinite(power))throw Error('Ungültige Audiodaten für die Lautheitsmessung.');
+   if(power<=gate)return;
+   const i=Math.min(sums.length-1,Math.floor(1000*Math.log10(power/gate)));
+   lo=Math.min(lo,i);hi=Math.max(hi,i);
+   sums[i]+=power;counts[i]++;total+=power;n++
+  }
+  function push(left,right,from=0,to=left.length){
+   if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||
+      to>left.length||to>right.length)throw Error('Ungültiger Stereo-Ausschnitt für die Lautheitsmessung.');
+   let i=from;
+   while(i<to){
+    const end=Math.min(to,i+next-frames);
+    frames+=end-i;
+    for(;i<end;i++){
+     const l=left[i],r=right[i];
+     peak=max(peak,abs(l),abs(r));
+     const x=b0*l+l1,y=b0*r+r1;
+     l1=b1*l-a1*x+l2;l2=b2*l-a2*x;
+     r1=b1*r-a1*y+r2;r2=b2*r-a2*y;
+     const a=x+l3,b=y+r3;
+     l3=-2*x-c1*a+l4;l4=x-c2*a;
+     r3=-2*y-c1*b+r4;r4=y-c2*b;
+     energy+=a*a+b*b
+    }
+    if(!Number.isFinite(peak)||!Number.isFinite(energy))throw Error('Ungültiger Audiopegel bei der Lautheitsmessung.');
+    if(frames===next)finishHop()
+   }
+  }
+  function read(){
+   if(!Number.isFinite(peak)||!Number.isFinite(energy)||!Number.isFinite(total))throw Error('Ungültiger Audiopegel bei der Lautheitsmessung.');
+   let sum=0,count=0;
+   // The relative gate is 10 LU below the absolute-gated average power.
+   const threshold=n?Math.max(gate,total/(10*n)):gate;
+   for(let i=lo;i<=hi;i++)if(sums[i]>counts[i]*threshold){sum+=sums[i];count+=counts[i]}
+   return {lufs:count?-.691+10*Math.log10(sum/count):null,peak,frames}
+  }
+  return Object.freeze({push,read})
+ }
+ window.AcLoudness=Object.freeze({create})
+})();
+
 /* Local chord candidates. Scores express template fit only, not probabilities. */
 (() => {
   'use strict';
@@ -2201,7 +2302,7 @@ const labelFor=g=>g.id+' · '+g.name+' · '+rangeText(g);
 function validateComparison(p,invalid){
  const c=p.comparison;
  if(!c){
-  if(['acorder-workshop-3','acorder-workshop-4'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
+  if(['acorder-workshop-3','acorder-workshop-4','acorder-workshop-5'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
   return
  }
  const str=(s,n)=>typeof s==='string'&&s.length<=n;
@@ -2209,6 +2310,11 @@ function validateComparison(p,invalid){
  const ids=new Set();
  for(const g of c.groups){
   if(!g||!str(g.id,5)||!/^B[1-9]\d*$/.test(g.id)||ids.has(g.id)||!validScope(g)||!str(g.name,160)||!g.name||!str(g.style,160)||![0,1,2].includes(g.lead)||!Number.isFinite(g.fine)||Math.abs(g.fine)>5000||!Number.isFinite(g.tempo)||g.tempo<30||g.tempo>300||!Number.isFinite(g.volume)||g.volume<0||g.volume>1.5||!p.tracks.some(t=>t.lane===g.id))invalid();
+  if(g.match!=null){
+   const m=g.match;
+   if(p.format!=='acorder-workshop-5'||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
+     Math.abs(m.a)>150||Math.abs(m.b)>150||m.from<0||m.to<=m.from||m.to>1e6||!validScope(m)||typeof m.stale!=='boolean')invalid()
+  }
   ids.add(g.id)
  }
  if(c.groups.length?!ids.has(c.selected):(c.active!=='A'||c.selected!==''))invalid();
@@ -2245,10 +2351,12 @@ audio.routeEdges=()=>{
  if(comparison.active!=='B'||!g||endsAt(g)<=start(g.first-1))return [];
  return [start(g.first-1),endsAt(g)]
 };
-audio.route=time=>{
- const id=routeAt(time),g=groupOf(id);
- return t=>lane(t)==='both'?1:lane(t)===id?(g?.volume??1):0
-};
+function mixBus(id,correct=true){
+ const g=groupOf(id);
+ const value=(g?.volume??1)*(correct&&g?.match?10**(g.match.db/20):1);
+ return t=>lane(t)==='both'?1:lane(t)===id?value:0
+}
+audio.route=time=>mixBus(routeAt(time));
 function audibleAt(time){
  const route=audio.route(time),solo=audio.tracks.some(t=>t.solo&&route(t)>0);
  return t=>route(t)>0&&!t.mute&&t.volume>0&&(t.solo||!solo)
@@ -2309,7 +2417,7 @@ $('arrangement').onclick=()=>selectMix('B');
 $('versions').onchange=()=>selectMix('B',$('versions').value);
 $('bLevel').oninput=()=>{
  currentB().volume=+$('bLevel').value/100;$('bPct').textContent=$('bLevel').value+' %';
- audio._mix();syncRoute(true);changed()
+ audio._mix();syncRoute(true);paintMatch();changed()
 };
 function focusGroup(g){
  if(!g||g.first>count()){say('Bitte den Einsatz unter „Ausrichten“ prüfen.');return}
@@ -2345,21 +2453,24 @@ function render(){
   $('tag').textContent=demo?'Hörwerkstatt   /   Eigene Demo':'Hörwerkstatt   /   Audio-Projekt';
   $('summary').textContent=audio.tracks.length+(audio.tracks.length===1?' Spur':' Spuren')+'   ·   '+count()+(count()===1?' Takt':' Takte')+'   ·   4/4   ·   '+(gridInfo||(demo?'R&B  /  Neo-Soul':'Tempo und ersten Taktschlag prüfen'));
   $('end').textContent='/ '+fmt(audio.duration);
-  $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · Mit „Song schätzen“ die Begleitung analysieren. Mit Solo die Spuren selbst wählen.';
-  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread">'+tagLane(t)+(t.cycle?'<span class="lane" title="Durchläufe dieser Spur">×'+t.cycle.times+'</span>':'')+'<div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
+  $('hint').textContent=demo?'Tipp: Melodie mit M ausblenden und selbst mitspielen.':'M = stumm · S = solo · N = normalisieren · „Song schätzen“ analysiert die hörbaren Spuren.';
+  $('tracks').innerHTML=audio.tracks.map((t,i)=>'<div id="tr'+t.id+'" class="track" style="--c:'+colors[i%6]+'"><div class="strip"><div class="spread">'+tagLane(t)+(t.cycle?'<span class="lane" title="Durchläufe dieser Spur">×'+t.cycle.times+'</span>':'')+'<div class="name" title="'+esc(t.name)+'">'+esc(t.name)+'</div>'+(t.take?'<button class="midfile" title="Diese MIDI-Spur exportieren">.mid</button>':'')+'<button class="ghost opts"  title="Spur bearbeiten" aria-label="Spur bearbeiten">•••</button></div><div class="row" style="margin-top:5px"><button class="mute" title="Stumm">M</button><button class="solo" title="Solo">S</button><button class="norm" aria-haspopup="dialog">N</button><input type="range" min="0" max="1.5" step=".01" value="'+t.volume+'" aria-label="Lautstärke '+esc(t.name)+'"></div></div><div class="wave"><canvas></canvas></div></div>').join('');
   for(const t of audio.tracks){
     const tr=$('tr'+t.id);
     for(const k of ['mute','solo'])tr.querySelector('.'+k).onclick=()=>{audio.setTrack(t.id,{[k]:!t[k]});mix();changed()};
     tr.querySelector('input').oninput=e=>{audio.setTrack(t.id,{volume:+e.target.value});mix();changed()};
+    tr.querySelector('.norm').onclick=()=>normPanel(t);
     tr.querySelector('.opts').onclick=()=>trackPanel(t);
     if(t.take)tr.querySelector('.midfile').onclick=()=>exportPart(takeData(t));
   }
   paintBridge();mix();draw();grid();editor();updateLoop();tick();midiBadge()
 }
 function mix(){
+  paintMatch();
   const audible=audibleAt(audio.time);
   for(const t of audio.tracks){
     const tr=$('tr'+t.id); tr.classList.toggle('off',!audible(t));
+    paintNorm(t,tr.querySelector('.norm'));
     for(const k of ['mute','solo']){
       const x=tr.querySelector('.'+k);x.classList.toggle('on',t[k]);x.setAttribute('aria-pressed',String(t[k]))
     }
@@ -2411,6 +2522,196 @@ function bindCycle(t){
  }
 }
 
+// Display the gain separately from the fader, always relative to the source.
+const dbText=x=>(x>=.05?'+':'')+kitNum(Math.abs(x)<.05?0:x,1)+' dB';
+const peakText=p=>p>0&&Number.isFinite(p)?dbText(20*Math.log10(p))+'FS':'–';
+function paintNorm(t,button){
+ const on=t.normTarget!=null;
+ button.classList.toggle('on',on);
+ button.title='Spur normalisieren · '+t.name+(on?' · '+dbText(t.normDb)+' auf '+t.normTarget+' dBFS':'');
+ button.setAttribute('aria-label',button.title);
+ button.setAttribute('aria-pressed',String(on))
+}
+function normPanel(t){
+ if(busy||rec||processing)return;
+ const active=t.normTarget!=null;
+ dialog('Spur normalisieren',`<div class="stack mt gainBox">
+  <strong>${esc(t.name)}</strong>
+  <div class="wavCard">
+   <div class="spread"><span>Spitze im Original</span><strong>${peakText(t.samplePeak)}</strong></div>
+   <div class="spread"><span>Aktuelle Korrektur</span><span>${active?dbText(t.normDb):'Aus'}</span></div>
+   <div class="spread"><span>Spurregler</span><span>${kitNum(t.volume*100,1)} %</span></div>
+  </div>
+  <label>Zielspitze vor dem Spurregler<select id="normTarget">
+   <option value="-6">−6 dBFS · mehr Reserve</option><option value="-3">−3 dBFS · Standard</option><option value="-1">−1 dBFS</option>
+  </select></label>
+  <div class="spread gainResult"><span>Neue Korrektur</span><output id="normDelta"></output></div>
+  <small id="normHint" class="wavWarn" role="status"></small>
+  <small>ACORDER misst die ganze Originalspur. Alle Kanäle erhalten dieselbe Korrektur. Die Datei und der Spurregler bleiben unverändert.</small>
+  <div class="spread wrap"><button id="normReset" ${active?'':'disabled'}>Zurücksetzen</button><button class="primary" id="normApply">Normalisieren</button></div>
+ </div>`);
+ const target=$('normTarget');target.value=String(t.normTarget??-3);
+ function preview(){
+  const v=audio.normFor(t,+target.value);
+  $('normDelta').textContent=v===null?'–':dbText(v);
+  $('normApply').disabled=v===null;
+  $('normHint').textContent=v===null?(t.samplePeak===0?'Stille · keine Normalisierung möglich.':'Pegel außerhalb des zulässigen Bereichs. Maximal +30 dB Anhebung.'):
+    v>12?'Starke Anhebung. Bitte vor dem Anhören die Abhörlautstärke reduzieren.':
+    t.volume===0||t.mute?'Diese Spur ist zurzeit stumm.':v>0?'Die Summe mehrerer lauter Spuren kann übersteuern.':''
+ }
+ function commit(value){
+  audio.setTrack(t.id,{normTarget:value});mix();changed();$('modal').close();
+  say(t.name+' · '+(value===null?'Normalisierung aus':dbText(t.normDb)+' auf '+value+' dBFS'))
+ }
+ target.onchange=preview;preview();
+ $('normApply').onclick=()=>commit(+target.value);
+ $('normReset').onclick=()=>commit(null)
+}
+
+// One correction per B group. The measured span can be shorter than its use.
+// Compare mixer snapshots so a user can temporarily solo a track and undo it.
+const matchInputs=new WeakMap();
+function matchKey(g){
+ const data=audio.tracks.filter(t=>!isB(t)||lane(t)===g.id).map(t=>
+  [t.id,lane(t),t.offset,t.duration,t.mute,t.solo,t.volume,t.normDb,t.step,t.take?.preset]);
+ return JSON.stringify([bpm,origin,g.first,g.last,g.lead,g.fine,g.tempo,g.volume,data])
+}
+function paintMatch(){
+ for(const g of comparison.groups)if(g.match){
+  const m=g.match,key=matchKey(g);
+  if(!matchInputs.has(m))matchInputs.set(m,m.stale?null:key);
+  m.stale=matchInputs.get(m)!==key
+ }
+ const g=currentB(),m=g?.match,btn=$('abMatch');
+ btn.classList.toggle('on',!!m);btn.classList.toggle('recheck',!!m?.stale);
+ btn.textContent=m?'A/B · '+dbText(m.db)+(m.stale?' · neu messen':''):'A/B angleichen';
+ btn.title=m?g.id+' · '+rangeText(m)+' · '+dbText(m.db)+' · Neu messen oder zurücksetzen':'Lautheit der Begleitungen vergleichen';
+ btn.setAttribute('aria-label',m?'A/B angleichen · '+btn.title:'A/B angleichen')
+}
+function matchRegions(g){
+ const from=placement(g).inAt,to=endsAt(g);
+ const group={from,to,first:g.first,last:Math.min(g.last,Math.ceil((to-origin)/len()-1e-8))};
+ const a=Math.max(from,audio.loop.start),b=Math.min(to,audio.loop.end);
+ const partial=audio.loop.enabled&&b>a?{from:a,to:b,first:Math.max(group.first,loopBar+1),last:Math.min(group.last,loopLast())}:null;
+ return {group,loop:partial}
+}
+// Measure the two backing mixes separately. Decide solo on the complete bus
+// first. Shared tracks are used only to check B's remaining sample headroom.
+async function measureMatch(g,region,progress){
+ const {from,to}=region,rate=audio.ctx.sampleRate,frames=Math.round((to-from)*rate);
+ if(frames<Math.round(rate*.4))throw Error('Für die Messung sind mindestens 0,4 s mit beiden Versionen nötig. Bitte den Bereich prüfen.');
+ const a=audio.levelsAt(from,mixBus('A',false)),b=audio.levelsAt(from,mixBus(g.id,false));
+ const lead=t=>lane(t)==='both'?b(t):0;
+ const levelsA=t=>lane(t)==='A'?a(t):0,levelsB=t=>lane(t)===g.id?b(t):0;
+ const present=fn=>audio.tracks.some(t=>fn(t)>0&&wavOverlap(t,from,to));
+ const noAudio=id=>Error(id+' hat hier keine messbare Begleitung. Bitte Mute, Solo, Spurregler und Einsatz prüfen. Gemeinsame A+B-Spuren zählen separat.');
+ if(!present(levelsA))throw noAudio('A');
+ if(!present(levelsB))throw noAudio(g.id);
+ const shared=present(lead),meterA=AcLoudness.create(rate),meterB=AcLoudness.create(rate);
+ const span=rate*Math.max(1,Math.floor(1100000/rate));
+ let limit=Infinity;
+ function headroom(x,y,skip,n){
+  for(let i=skip;i<n;i++){
+   const s=y?y[i]:0,v=x[i];
+   if(!Number.isFinite(s))throw Error('Ungültiger Pegel in einer A+B-Spur.');
+   if(Math.abs(s)>1)throw Error('Die gemeinsamen A+B-Spuren übersteuern bereits. Bitte ihren Pegel vor dem Abgleich senken.');
+   if(v>0)limit=Math.min(limit,(1-s)/v);
+   if(v<0)limit=Math.min(limit,(-1-s)/v)
+  }
+ }
+ for(let base=0;base<frames;base+=span){
+  const skip=base?rate:0,size=Math.min(span,frames-base),n=skip+size;
+  async function render(fn,step,label){
+   await progress((base+size*step)/frames,label);
+   return audio.renderStereo(from+(base-skip)/rate,n,rate,fn)
+  }
+  const original=await render(levelsA,0,'A · Original');
+  meterA.push(original.getChannelData(0),original.getChannelData(1),skip,n);
+  const backing=await render(levelsB,shared?1/3:.5,g.id+' · Begleitung');
+  meterB.push(backing.getChannelData(0),backing.getChannelData(1),skip,n);
+  const common=shared?await render(lead,2/3,'A+B · Pegelreserve prüfen'):null;
+  for(let ch=0;ch<2;ch++)headroom(backing.getChannelData(ch),common?.getChannelData(ch),skip,n)
+ }
+ await progress(1,'Auswertung');
+ const A=meterA.read(),B=meterB.read();
+ if(A.lufs===null)throw noAudio('A');
+ if(B.lufs===null)throw noAudio(g.id);
+ const target=A.lufs-B.lufs;
+ // No limiting or dynamics processing. Use one fixed gain for all B stems.
+ const db=Math.min(target,18,20*Math.log10(limit)-.001);
+ if(!Number.isFinite(db)||db< -80)throw Error('Kein Spielraum für B. Bitte die gemeinsamen Spuren leiser stellen und neu messen.');
+ return {...region,db,a:A.lufs,b:B.lufs,stale:false}
+}
+function matchPanel(){
+ const g=currentB();
+ if(!g||busy||processing||rec)return;
+ const regions=matchRegions(g),m=g.match,l=regions.loop;
+ const partial=l&&(l.from>audio.loop.start+.00001||l.to<audio.loop.end-.00001);
+ const available=regions.group.to>regions.group.from;
+ const option=(id,label,r)=>'<option value="'+id+'">'+label+' · '+rangeText(r)+' · '+kitNum(r.to-r.from,2)+' s</option>';
+ const lu=x=>kitNum(x,1)+' LUFS';
+ dialog('A/B angleichen',`<div class="stack mt gainBox">
+  <strong>${esc(g.id+' · '+g.name)}</strong>
+  ${m?`<div class="wavCard"><div class="spread"><span>Aktiv · ${rangeText(m)}</span><strong>${dbText(m.db)}</strong></div>
+    <small>A ${lu(m.a)} · ${g.id} vor Abgleich ${lu(m.b)}</small>${m.stale?'<small class="wavWarn">Mix geändert. Die bisherige Korrektur bleibt aktiv. Bitte neu messen.</small>':''}</div>`:''}
+  <label>Messbereich<select id="matchScope" ${available?'':'disabled'}>
+   ${l?option('loop',partial?'Loop innerhalb von B':'Aktueller Loop',l):''}
+   ${available?option('group','Gesamter B-Bereich',regions.group):'<option>Kein gemeinsamer Bereich</option>'}
+  </select></label>
+  <small>A ist die Referenz. ACORDER misst beide Begleitungen mit den aktuellen Reglern, Mute und Solo. Gemeinsame A+B-Spuren wie Gesang bleiben unverändert.</small>
+  <div id="matchResult" class="wavCard" hidden aria-live="polite"></div>
+  <small id="matchNote" class="wavWarn" role="status"></small>
+  <small>Die Messung pausiert die Wiedergabe und prüft die Pegelreserve im Messbereich. „Übernehmen“ ersetzt die Korrektur für die ganze Version ${g.id}.</small>
+  <div class="spread wrap"><button id="matchReset" ${m?'':'disabled'}>Zurücksetzen</button>
+   <button id="matchMeasure" class="primary">Lautheit messen</button>
+   <button id="matchApply" class="primary" hidden>Übernehmen</button>
+   <button id="matchCancel" hidden>Abbrechen</button>
+  </div>
+ </div>`);
+ const area=$('matchScope'),note=$('matchNote'),out=$('matchResult'),go=$('matchMeasure'),apply=$('matchApply'),reset=$('matchReset'),cancel=$('matchCancel');
+ let result=null,stopped=false;
+ function init(){
+  result=null;out.hidden=true;go.hidden=false;apply.hidden=true;go.disabled=!available;
+  note.textContent=!available?'Kein gemeinsamer Bereich. Bitte B ausrichten.':
+    audio.loop.enabled&&!l?'Der aktive Loop liegt außerhalb von B. Gemessen wird der gesamte B-Bereich.':
+    area.value==='loop'&&partial?'Nur der gemeinsame Teil von Loop und B wird gemessen.':''
+ }
+ area.onchange=init;init();
+ function commit(value){
+  if(value)g.match=value;else delete g.match;
+  audio._mix();mix();changed();$('modal').close();
+  say(g.id+' · '+(value?'Abgleich '+dbText(value.db)+' · '+rangeText(value):'Abgleich aus'))
+ }
+ reset.onclick=()=>commit(null);
+ apply.onclick=()=>{if(result)commit(result)};
+ cancel.onclick=()=>{stopped=true;cancel.disabled=true};
+ go.onclick=async()=>{
+  if(busy||!regions[area.value])return;
+  busy=true;audio.pause();tick();stopped=false;
+  $('close').hidden=go.hidden=reset.hidden=area.disabled=true;cancel.hidden=cancel.disabled=false;
+  out.hidden=false;note.textContent='';
+  out.innerHTML='<span id="matchStep" role="status"></span><progress id="matchProgress" aria-label="Messung" max="1" value="0"></progress>';
+  try{
+   result=await measureMatch(g,regions[area.value],async (part,label)=>{
+    $('matchProgress').value=part;$('matchStep').textContent=label+' · '+Math.round(part*100)+' %';
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(stopped)throw Error('Messung abgebrochen. Die Einstellungen bleiben unverändert.')
+   });
+   const {db,a,b}=result,requested=a-b;
+   out.innerHTML=`<div class="spread"><span>A · Referenz</span><strong>${lu(a)}</strong></div>
+     <div class="spread"><span>${g.id} · vor Abgleich</span><strong>${lu(b)}</strong></div>
+     <div class="spread gainResult"><span>Korrektur für ${g.id}</span><output id="matchDelta">${dbText(db)}</output></div>`;
+   if(db<requested-.005)note.textContent='Für Gleichstand wären '+dbText(requested)+' nötig. '+(db===18?'Die maximale Anhebung beträgt +18 dB.':'Die Pegelreserve im Messbereich begrenzt die Korrektur.');
+   else if(db>10)note.textContent='Starke Anhebung. Bitte vor dem Anhören die Abhörlautstärke reduzieren.';
+   apply.hidden=false
+  }catch(e){init();note.textContent=e.message}
+  finally{
+   busy=false;$('close').hidden=reset.hidden=area.disabled=false;cancel.hidden=true
+  }
+ }
+}
+$('abMatch').onclick=matchPanel;
+
 function trackPanel(t){
   dialog('Spur bearbeiten','<div class="stack mt"><label>Name<input id="rename" maxlength="160" value="'+esc(t.name)+'"></label>'+(t.take?'<label>Instrument für diese Aufnahme<select id="trackpreset">'+presetOptions(t.take.preset)+'</select></label><small>'+t.take.notes.length+' Noten · .mid exportiert diese Spur mit ihrem Versatz.</small>':'')+routeSettings(t)+(isB(t)?'':'<label>Versatz ab Dateianfang in Sekunden<input id="offset" type="number" step=".001" value="'+t.offset+'"></label><small>Positiv verzögert den Einsatz. Negative Werte kürzen den Anfang.</small>')+cycleEditor(t)+'<div class="spread wrap"><button id="del" '+(!isB(t)&&audio.tracks.filter(s=>!isB(s)).length<2?'disabled':'')+'>Spur entfernen</button><button id="apply" class="primary">Übernehmen</button></div></div>');
   const readCycle=bindCycle(t);
@@ -2421,7 +2722,7 @@ function trackPanel(t){
     if(t.take&&$('trackpreset').value!==t.take.preset){
      const part={...t.take,preset:$('trackpreset').value};
      $('apply').disabled=true;$('del').disabled=true;$('close').hidden=true;busy=true;audio.pause();tick();
-     try{const buffer=await renderTake(part);t.take=part;t.buffer=buffer}
+     try{const buffer=await renderTake(part);audio.replaceTake(t,part,buffer)}
      catch(e){busy=false;$('close').hidden=false;issue(e);return}
      busy=false;$('close').hidden=false
     }
@@ -2801,11 +3102,11 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['biabAdd','styles','original','arrangement','versions','editB','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
+ for(const id of ['biabAdd','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
- for(const el of document.querySelectorAll('.bar,.opts,.midfile,#guesses button'))el.disabled=on;
+ for(const el of document.querySelectorAll('.bar,.opts,.midfile,.norm,#guesses button'))el.disabled=on;
  $('recbtn').textContent=on?'■ Beenden':'Aufnehmen';
  $('recbtn').setAttribute('aria-pressed',String(on))
 }
@@ -3061,8 +3362,8 @@ function wavDialog(){
    $('wavTimes').textContent=wavTime(from)+' – '+wavTime(to);
    $('wavLength').textContent=kitNum(frames/rate,3)+' s';
    $('wavFormat').textContent='Stereo · 24 Bit PCM · '+kitNum(rate/1000,3)+' kHz · '+kitSize(44+frames*6);
-   $('wavVersion').textContent=group?ids.join(' → ')+'  ·  '+group.name+'  ·  B-Pegel '+kitNum((group.volume??1)*100,1)+' %':'A · Original';
-   $('wavTracks').innerHTML=tracks.length?'<div class="small">'+tracks.length+(tracks.length===1?' aktive Spur':' aktive Spuren')+'</div><div class="wavRows">'+tracks.map(t=>'<div class="wavRow"><small>'+esc(comparison.groups.length?(lane(t)==='both'?'A+B':lane(t)):'')+'</small><span>'+esc(t.name)+(t.solo?' · Solo':'')+(t.cycle?' · ×'+t.cycle.times:'')+'</span><small>'+kitNum(t.volume*100,1)+' %</small></div>').join('')+'</div>':'<div class="wavWarn">Keine aktive Spur im Bereich. Bitte M, S und Spurpositionen prüfen.</div>';
+   $('wavVersion').textContent=group?ids.join(' → ')+'  ·  '+group.name+'  ·  B-Pegel '+kitNum((group.volume??1)*100,1)+' %'+(group.match?' · Abgleich '+dbText(group.match.db)+(group.match.stale?' (Mix geändert)':''):''):'A · Original';
+   $('wavTracks').innerHTML=tracks.length?'<div class="small">'+tracks.length+(tracks.length===1?' aktive Spur':' aktive Spuren')+'</div><div class="wavRows">'+tracks.map(t=>'<div class="wavRow"><small>'+esc(comparison.groups.length?(lane(t)==='both'?'A+B':lane(t)):'')+'</small><span>'+esc(t.name)+(t.normTarget!=null?' · N '+dbText(t.normDb):'')+(t.solo?' · Solo':'')+(t.cycle?' · ×'+t.cycle.times:'')+'</span><small>'+kitNum(t.volume*100,1)+' %</small></div>').join('')+'</div>':'<div class="wavWarn">Keine aktive Spur im Bereich. Bitte M, S und Spurpositionen prüfen.</div>';
    $('wavExplain').textContent=isLoop?'Ein Durchlauf vom Loopanfang bis zum Loopende.':(activeLoop?'Der aktive Loop wird für diesen Export ignoriert. ':('Für einen Ausschnitt zuerst einen Loop einschalten. '))+(origin>0?'Der Vorlauf vor Takt 1 bleibt erhalten.':'');
    $('wavFilename').textContent=safeName(title())+suffix;
    $('wavMake').disabled=!tracks.length
@@ -3234,6 +3535,7 @@ function serialize(portable){
  const archive=[], tracks=audio.tracks.map((t,i)=>{
   const {name,offset,volume,mute,solo,source,demoId,take}=t;
   const item={name,offset:isB(t)?0:offset,volume,mute,solo,source,demoId,take,lane:lane(t)};
+  if(t.normTarget!=null){item.normTarget=t.normTarget;item.normDb=t.normDb}
   if(t.cycle)item.cycle={...t.cycle};
   if(t.kitPath)item.kitPath=t.kitPath;
   if(portable&&source){
@@ -3243,7 +3545,8 @@ function serialize(portable){
   }
   return item
  });
- const p={format:tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
+ const leveled=tracks.some(t=>t.normTarget!=null)||comparison.groups.some(g=>g.match);
+ const p={format:leveled?'acorder-workshop-5':tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
   loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
  return {p,archive}
 }
@@ -3271,15 +3574,16 @@ async function saveProject(portable){
  }catch(e){if(busy)done();issue(e)}
 }
 $('save').onclick=()=>{
- dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Originalspuren, MIDI-Einspielungen, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. Projekte mit Spurwiederholungen ab 0.5 öffnen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
+ dialog('Projekt sichern','<div class="stack mt"><button class="primary" id="allin">Komplettprojekt · .acorder</button><small>Originalspuren, MIDI-Einspielungen, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. Projekte mit Normalisierung oder A/B-Abgleich ab 0.5d öffnen. Lässt sich direkt wieder öffnen. Enthält deine Musik.</small><button id="lite">Kleine Projektdatei · .json</button><small>Inklusive MIDI-Noten. Beim Öffnen Audiodateien oder das ursprüngliche Lyria-ZIP erneut auswählen.</small></div>');
  $('allin').onclick=()=>saveProject(true);$('lite').onclick=()=>saveProject(false)
 };
 function checkProject(p){
  function invalid(){throw Error('Ungültiges oder inkompatibles ACORDER-Projekt.')}
- if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
+ if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4','acorder-workshop-5'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||!p.tracks.length||p.tracks.length>48)invalid();
  let total=0;
  for(const t of p.tracks){
   if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>18000||!Number.isFinite(t.volume))invalid();
+  if((t.normTarget!=null||t.normDb!=null)&&(p.format!=='acorder-workshop-5'||![-6,-3,-1].includes(t.normTarget)||!Number.isFinite(t.normDb)||t.normDb< -120||t.normDb>30))invalid();
   if(Number(t.take!=null)+Number(t.demoId!=null)+Number(t.source!=null)!==1)invalid();
   if(t.cycle!=null&&(!cycleValid(t.cycle)||!t.source||isB(t)||t.offset<0||t.offset>1800))invalid();
   if(t.kitPath!=null&&(typeof t.kitPath!=='string'||t.kitPath.length>8192))invalid();
@@ -3684,6 +3988,8 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>MIDI prüfen.</strong> Eine mitgelieferte MIDI-Datei kann im Importdialog als Vergleich gewählt werden. „MIDI prüfen“ zeigt die Auswertung oder öffnet eine lokale Datei. Die App erkennt eindeutige Akkordmarker und gleichzeitig gespielte Akkorde im 4/4-Takt (SMF 0 und 1). Kanal 10 bleibt außen vor. Keine Melodie wird automatisch harmonisiert. Starttakte bei Vorlauf anpassen. „Nur Lücken ergänzen“ behält die Audio-Vorschläge, „MIDI bevorzugen“ ersetzt abweichende Vorschläge. Erst die Bestätigung trägt sie dauerhaft ein. „Song schätzen“ prüft die offenen Takte erneut anhand der Audiospuren.</p>'+
  '<p><strong>7 · BiaB vergleichen.</strong> Loop setzen und Akkorde über „BiaB-Text“ kopieren. Treffer aus der Style-Suche bei „Style-Favoriten“ einfügen und bis zu zwei pro Bereich markieren. Aus BiaB die Begleitung einmal als WAV rendern. Mit „BiaB-Spuren“ alle Einzeldateien zusammen oder ein ZIP wählen. Nur einen Mix oder die Einzelspuren verwenden. Vorlauf gemeinsam überspringen, bei Bedarf in Millisekunden korrigieren.</p>'+
  '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ springt dorthin und wiederholt 1, 2, 4 oder 8 Takte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
+ '<p><strong>N · Spur normalisieren.</strong> ACORDER sucht den höchsten Sample-Pegel der gesamten Quelldatei und passt alle Kanäle gemeinsam an. Wähle −6, −3 oder −1 dBFS. Der Regler wirkt danach. Gleiche Spitzen können unterschiedlich laut klingen. „Zurücksetzen“ entfernt die Korrektur. Ein Instrumentwechsel aktualisiert die Normalisierung.</p>'+
+ '<p><strong>A/B angleichen.</strong> Wähle die BiaB-Version und bei Bedarf einen Loop. „Lautheit messen“ pausiert die Wiedergabe. Die integrierte Lautheit in LUFS berücksichtigt die Spurregler, Normalisierung, Mute, Solo und den B-Pegel. A bleibt die Referenz. Gemeinsame A+B-Spuren wie Gesang bleiben außerhalb der Messung und behalten ihren Pegel. Die übernommene Korrektur wirkt auf die gesamte gewählte B-Version. Der Spitzenschutz prüft nur den Messbereich. Nach Änderungen am Mix erneut messen. Beide Korrekturen gelten auch für den WAV-Mix und werden im Projekt gesichert.</p>'+
  '<p><strong>WAV-Mix.</strong> „Gesamter Song“ beginnt am Dateianfang mit Vorlauf und endet mit dem Projekt, auch wenn ein Loop aktiv ist. „Aktueller Loop“ gibt den ausgewählten Bereich genau einmal aus. Die Wiedergabe pausiert beim Erstellen der Datei. A/B-Wechsel, gemeinsame Spuren, Mute, Solo, Pegel, Versatz und Wiederholungen folgen dem Abhörmix. Aufgenommene MIDI-Spuren sind mit ihrem eingestellten Klang enthalten. Live gespielte Töne, Vorzähler und das probeweise Abhören von Akkorden werden ausgelassen. ACORDER erstellt lokal eine Stereo-WAV mit 24 Bit bei der Abtastrate der Wiedergabe. Bei Spitzen über 0 dBFS senkt es den gesamten Export auf −0,1 dBFS Spitzenpegel ab. Die Projektpegel bleiben unverändert.</p>'+
  '<p><strong>8 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
 
