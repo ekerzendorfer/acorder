@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.8</title>
+<title>ACORDER PRO · Hörwerkstatt 0.8a</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -627,10 +627,78 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 @media print{.cueBadge{color:#333;font-size:8pt}}
 
 
+
+/* Songtext & Lyria */
+#modal:has(#lyRoot){width:min(850px,96vw);max-width:96vw;max-height:94dvh;padding:18px 22px;overscroll-behavior:contain}
+#modal:has(#lyRoot) h2{font-size:21px;letter-spacing:-.3px}
+#lyRoot{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;margin-top:8px;font-size:13px;overflow-wrap:anywhere}
+#lyRoot :is(input,textarea,select){width:100%;min-width:0;max-width:100%;font:14px/1.45 'Segoe UI',system-ui,sans-serif}
+#lyRoot :is(input,select){padding:7px 9px}
+#lyRoot label{display:grid;gap:5px;font-weight:500;min-width:0;color:#c5cfdb;font-size:12px}
+#lyRoot textarea{resize:vertical;min-height:62px}
+#lyRoot :is(input,select,textarea):focus{outline:2px solid #6abda7;outline-offset:1px}
+#lyRoot small{line-height:1.45}
+.lyMeta,.lyDivider{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.lyMeta strong{color:var(--mint);font-size:16px}
+.lyMeta small{font-size:13px}
+#lyNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:4px;background:#11161d;border-radius:10px}
+#lyNav button{background:transparent;border:1px solid transparent;color:#bcc8d9;padding:8px 4px;font-size:13px}
+#lyNav button:hover{background:#242d38}
+#lyNav button.on{background:#1b3c37;color:#90f1d0;border-color:#427767}
+.lyPane,.lyOutput{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.lyCols{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lyCols.lyThree{grid-template-columns:minmax(118px,.74fr) minmax(0,1fr) minmax(0,1fr)}
+.lyDivider{border-top:1px solid var(--line);padding-top:10px}
+#lySections{max-height:42dvh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;background:#14181e}
+.lyPart{display:grid;grid-template-columns:minmax(105px,1fr) 68px minmax(135px,.85fr) 45px minmax(120px,1.4fr);gap:7px;align-items:center;padding:6px 9px;border-bottom:1px solid #2a3241}
+.lyPart:last-child{border-bottom:0}
+.lyPart .lyName{display:grid;gap:1px;border-left:3px solid var(--tone);padding-left:9px;min-width:0}
+.lyName b{font-weight:550;font-size:13px}
+#lyRoot .lyPart :is(input,select){background:#202631;font-size:13px;padding:6px}
+.lyStart{font-size:12px;color:#c2ccda}
+.lyCount{color:var(--sub);text-align:center}
+.lyCount.lyVoiced{color:var(--mint);font-weight:700}
+.lyPart.lyLabels{position:sticky;top:0;background:#252d39;color:#b9c9de;font-size:12px;z-index:1}
+#lyCues summary{cursor:pointer;color:var(--mint)}
+#lyCueLines{padding:9px 0 0;white-space:pre-line;line-height:1.6}
+.lyNotice{border-left:3px solid #eabb7a;background:#342c23;border-radius:5px;padding:8px 11px;white-space:pre-line;color:#ffe1b2;font-size:12px;line-height:1.55}
+#lyRoot #lyPrompt{height:clamp(170px,38dvh,370px);font-size:13px;line-height:1.55;white-space:pre-wrap;scrollbar-width:thin}
+#lyRoot .lyOutput textarea{min-height:105px;height:24dvh;font-size:13px}
+.lyOutput{gap:7px}
+#lyRoot .lyOutput label{color:var(--mint);font-size:14px;font-weight:650}
+#lyRoot .lyOutput .row{gap:4px}
+#lyStatus,#lyCheck{color:var(--mint)}
+#lyRoot small.warn{color:var(--sun)}
+#lyBottom{display:grid;gap:9px;padding:11px 0 1px;border-top:1px solid var(--line)}
+#lyRoot .row,#lyRoot .spread{min-width:0}
+@media (max-width:720px){
+ #modal:has(#lyRoot){padding:13px}
+ #lyRoot .lyCols.lyThree{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lyRoot .lyThree label:last-child{grid-column:1/-1}
+ #lyRoot .lyPart{grid-template-columns:minmax(90px,1fr) 65px 132px 29px}
+ #lyRoot .lyPart input{grid-column:1/-1}
+ .lyLabels span:last-child{display:none}
+}
+@media (max-width:560px){
+ #lyNav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lyCols,#lyRoot .lyCols.lyThree{grid-template-columns:minmax(0,1fr)}
+ #lyRoot .lyPart{grid-template-columns:minmax(0,1fr) 122px 25px;gap:4px}
+ .lyStart{grid-column:1;grid-row:2}
+ .lyPart select{grid-row:1/3;grid-column:2}
+ .lyPart .lyCount{grid-row:1/3;grid-column:3}
+ #lyRoot .lyLabels{display:none}
+ #lyRoot .lyPart input{grid-row:3}
+ #lyRoot .lyPart select{font-size:12px}
+ #lyBottom .spread{gap:6px}
+ #lyBottom button{padding:8px}
+ #lyBriefCount{display:none}
+}
+
+
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.8</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.8a</small></div>
 <div class="row wrap actions"><button id="planBtn" aria-haspopup="dialog">Songplan</button><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button id="liveZip" data-i="down" aria-haspopup="dialog" title="Aktive Audio- und MIDI-Spuren für Ableton Live als ZIP exportieren">Live-ZIP</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -687,6 +755,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 <div id="formTools" class="row wrap">
  <button class="compact" id="songForm" aria-haspopup="dialog" data-i="edit">Songform</button>
  <button class="compact" id="cueBtn" aria-haspopup="dialog">Übergänge</button>
+ <button class="compact" id="lyBtn" aria-haspopup="dialog" title="Songtext und Gesang mit ChatGPT und Lyria vorbereiten">Songtext &amp; Lyria</button>
  <small id="formNow"></small>
  <button class="compact" id="formLoop" data-i="loop" hidden>Abschnitt als Loop</button>
 </div>
@@ -3169,7 +3238,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'), clamp=(v
 let msgTimer;
 function say(s){clearTimeout(msgTimer);$('toast').hidden=false;$('toast').textContent=s;msgTimer=setTimeout(()=>$('toast').hidden=true,4600)}
 function dialog(title,html){$('mtitle').textContent=title;$('inside').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
-$('close').onclick=()=>$('modal').close();
+$('close').onclick=()=>{if(!lyDiscard||lyDiscard())$('modal').close()};
 const audio=new StudioAudio(), colors=['#78dec1','#a995fa','#ffb77f','#73c4fa','#f394ba','#ccdc87'];
 let draft={};
 // Confirm a page or the song in a single undoable edit. Only touch open bars.
@@ -3711,7 +3780,7 @@ const labelFor=g=>g.id+' · '+g.name+' · '+rangeText(g);
 function validateComparison(p,invalid){
  const c=p.comparison;
  if(!c){
-  if(['acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
+  if(['acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||p.tracks.some(t=>t.lane!=null))invalid();
   return
  }
  const str=(s,n)=>typeof s==='string'&&s.length<=n;
@@ -3722,14 +3791,14 @@ function validateComparison(p,invalid){
   if(g.pulseStatus!=null&&!['mixed','unknown','measured'].includes(g.pulseStatus))invalid();
   if(g.match!=null){
    const m=g.match;
-   if(!['acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
+   if(!['acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||![m.db,m.a,m.b,m.from,m.to].every(Number.isFinite)||m.db< -80||m.db>18||
      Math.abs(m.a)>150||Math.abs(m.b)>150||m.from<0||m.to<=m.from||m.to>1e6||!validScope(m)||typeof m.stale!=='boolean')invalid()
   }
   ids.add(g.id)
  }
  if(c.groups.length?!ids.has(c.selected):(c.active!=='A'||c.selected!==''))invalid();
  if(!p.plan&&!p.tracks.some(t=>['A','both'].includes(t.lane)))invalid();
- for(const t of p.tracks)if(!['A','both'].includes(t.lane)&&(!ids.has(t.lane)||!t.source)||t.take&&t.lane!=='both'&&!(t.lane==='A'&&t.take.sourceId&&['acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)))invalid();
+ for(const t of p.tracks)if(!['A','both'].includes(t.lane)&&(!ids.has(t.lane)||!t.source)||t.take&&t.lane!=='both'&&!(t.lane==='A'&&t.take.sourceId&&['acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)))invalid();
  const seen=new Map();
  for(const f of c.favorites){
   if(!f||!validScope(f)||!str(f.name,160)||!f.name||!str(f.score,32)||!str(f.description,1024)||!str(f.raw,4096))invalid();
@@ -4358,7 +4427,7 @@ function setLoopSize(n){
  $('looplen').value=String(length)
 }
 function validateForm(p,invalid){
- if(!['acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)){
+ if(!['acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)){
   if(p.songForm!==undefined)invalid();
   return
  }
@@ -4559,6 +4628,7 @@ $('songForm').onclick=()=>{
 };
 
 function grid(){
+ $('lyBtn').classList.toggle('on',!!vocalPlan);
  $('cueBtn').textContent='Übergänge'+(songCues.length?' · '+songCues.length:'');
  const n=count(),page=pageOf(selected),locked=!!rec||processing;
  const confirmed=bars.slice(0,n).filter(Boolean).length;
@@ -4867,7 +4937,7 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['planBtn','cueBtn','drumBtn','drCompare','plChordIn','sfButton','midiLoad','biabAdd','syncCheck','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','liveZip','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
+ for(const id of ['planBtn','cueBtn','lyBtn','drumBtn','drCompare','plChordIn','sfButton','midiLoad','biabAdd','syncCheck','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','liveZip','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
@@ -5098,7 +5168,7 @@ function wavTime(seconds){
  const ms=Math.round(seconds*1000);
  return Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)+','+String(ms%1000).padStart(3,'0')
 }
-function wavDialog(){
+function wavDialog(whole=false){
  if(busy||rec||processing)return;
  const activeLoop=audio.loop.enabled;
  const barRange=(loopBar+1)+(loopLast()>loopBar+1?'–'+loopLast():'');
@@ -5120,7 +5190,7 @@ function wavDialog(){
   <div class="spread wrap"><button id="wavBack" class="ghost">Abbrechen</button><button id="wavMake" class="primary">WAV exportieren</button></div>
  </div>`);
  const scope=$('wavScope');
- scope.value=activeLoop?'loop':'song';
+ scope.value=activeLoop&&whole!==true?'loop':'song';
  function refresh(){
   try{
    const plan=wavPlan(scope.value),{frames,rate,from,to,isLoop,ids,group,tracks,suffix}=plan;
@@ -5549,7 +5619,7 @@ const replace=()=>!dirty||confirm('Projekt wechseln? Ungesicherte Änderungen ge
 const safeName=s=>s.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]+/g,'_').trim().slice(0,125)||'ACORDER';
 let pending=null, action='load', gridInfo='';
 function newProject(name,tempo=84,first=0,chords=[],ideas={},sel=0){
- panic();audio.clear();sheetPlan=null;songCues=[];audio.planDuration=0;setSongForm([]);comparison=freshComparison();shownRoute='';bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];resetDraft();midiReview=null;gridInfo='';$('title').value=name;setLoopSize(4)
+ panic();audio.clear();sheetPlan=null;songCues=[];vocalPlan=null;audio.planDuration=0;setSongForm([]);comparison=freshComparison();shownRoute='';bpm=tempo;origin=first;bars=chords;notes=ideas;selected=loopBar=sel;follow=true;entryEdited=false;loop=false;dirty=false;demo=false;taps=[];resetDraft();midiReview=null;gridInfo='';$('title').value=name;setLoopSize(4)
 }
 function startDemo(){
  const files=makeDemo();
@@ -5562,7 +5632,7 @@ function work(title){
 }
 function done(){busy=false;$('close').hidden=false;$('modal').close()}
 function issue(e){dialog('Bitte prüfen','<p>'+esc(e.message||e)+'</p>')}
-$('modal').oncancel=e=>{if(busy)e.preventDefault()};
+$('modal').oncancel=e=>{if(busy||lyDiscard&&!lyDiscard())e.preventDefault()};
 const projectUsesSF=(tracks,preset)=>sfVoice(preset)||tracks.some(t=>t.take&&sfVoice(t.take.preset));
 const needsV7=(tracks,preset)=>projectUsesSF(tracks,preset)||tracks.some(t=>t.take&&(t.take.channel!=null||t.take.sourceId!=null));
 const bankPath='banks/main.sf2';
@@ -5582,11 +5652,12 @@ function serialize(portable,includeSF=true){
  });
  const leveled=tracks.some(t=>t.normTarget!=null)||comparison.groups.some(g=>g.match);
  const withForm=songForm.length>0||!basicLoopLengths.includes(+$('looplen').value);
- const v8=!!songCues.length||!!sheetPlan||tracks.some(t=>t.take?.drumMix);
+ const v8=!!vocalPlan||!!songCues.length||!!sheetPlan||tracks.some(t=>t.take?.drumMix);
  const v7=v8||needsV7(tracks,$('preset').value);
- const p={format:songCues.length?'acorder-workshop-9':v8?'acorder-workshop-8':v7?'acorder-workshop-7':withForm?'acorder-workshop-6':leveled?'acorder-workshop-5':tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
+ const p={format:vocalPlan?'acorder-workshop-10':songCues.length?'acorder-workshop-9':v8?'acorder-workshop-8':v7?'acorder-workshop-7':withForm?'acorder-workshop-6':leveled?'acorder-workshop-5':tracks.some(t=>t.cycle)?'acorder-workshop-4':'acorder-workshop-3',comparison,title:title(),bpm,origin,tracks,selected:loop?loopBar:selected,bars,notes,
   loop,looplen:+$('looplen').value,preset:$('preset').value,level:+$('level').value,precount:$('precount').checked};
- if(songCues.length)p.cues=songCues.map(cueCopy);
+ if(songCues.length||vocalPlan)p.cues=songCues.map(cueCopy);
+ if(vocalPlan)p.vocalPlan=lyClone(vocalPlan);
  if(sheetPlan)p.plan={...sheetPlan};
  if(v7||withForm)p.songForm=songForm.map(x=>({...x}));
  if(sfReference&&projectUsesSF(tracks,p.preset)){
@@ -5630,7 +5701,7 @@ $('save').onclick=()=>{
  const embed=usesSF&&sfBank&&sfReference?.tag===sfBank.tag;
  dialog('Projekt sichern',`<div class="stack mt">
   <button class="primary" id="allin">Komplettprojekt · .acorder</button>
-  <small>Originalspuren, MIDI-Noten, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. ${songCues.length?'Für die Spielweisen bitte ACORDER 0.8 oder neuer verwenden.':sheetPlan||audio.tracks.some(t=>t.take?.drumMix)?'Für Songpläne und Drum-Akzente ist ACORDER 0.7 oder neuer nötig.':needsV7(audio.tracks,key)?'Zum Öffnen dieses Projekts ist ACORDER 0.6 oder neuer nötig.':'Projekte mit Songform oder eigener Looplänge ab 0.5e öffnen. Normalisierung und A/B-Abgleich erfordern mindestens 0.5d.'}</small>
+  <small>Originalspuren, MIDI-Noten, BiaB-Versionen, A/B-Zuordnung, Favoriten, Akkorde und Notizen. ${vocalPlan?'Songtext, Vorgaben und Lyria-Prompt werden mitgesichert. Öffnen ab ACORDER 0.8a.':songCues.length?'Für die Spielweisen bitte ACORDER 0.8 oder neuer verwenden.':sheetPlan||audio.tracks.some(t=>t.take?.drumMix)?'Für Songpläne und Drum-Akzente ist ACORDER 0.7 oder neuer nötig.':needsV7(audio.tracks,key)?'Zum Öffnen dieses Projekts ist ACORDER 0.6 oder neuer nötig.':'Projekte mit Songform oder eigener Looplänge ab 0.5e öffnen. Normalisierung und A/B-Abgleich erfordern mindestens 0.5d.'}</small>
   ${embed?`<label class="row"><input type="checkbox" id="embedSF" checked>SoundFont einbetten · ${esc(sfReference.name)} · ${kitNum(sfReference.size/1048576,1)} MiB</label>
    <small>Eine Kopie der Bank liegt dann im Projekt. Vor dem Weitergeben die Lizenz prüfen. Ohne Kopie die SF2-Datei separat aufheben.</small>`:usesSF?'<small>Keine SoundFont geladen. Die betroffenen Klänge bleiben stumm, bis du die passende Bank lädst.</small>':''}
   <button id="lite">Kleine Projektdatei · .json</button>
@@ -5640,8 +5711,8 @@ $('save').onclick=()=>{
 };
 function checkProject(p){
  function invalid(){throw Error('Ungültiges oder inkompatibles ACORDER-Projekt.')}
- if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||p.tracks.length>48)invalid();
- const v7=['acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format);
+ if(!p||!['acorder-workshop-1','acorder-workshop-2','acorder-workshop-3','acorder-workshop-4','acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||typeof p.title!=='string'||!Number.isFinite(p.bpm)||p.bpm<30||p.bpm>300||!Number.isFinite(p.origin)||p.origin<0||!Array.isArray(p.bars)||p.bars.length>50000||!p.bars.every(s=>typeof s==='string'&&s.length<=100&&Harmony.bar(s))||!Array.isArray(p.tracks)||p.tracks.length>48)invalid();
+ const v7=['acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format);
  checkSheetPlan(p,invalid);
  if(v7?!knownVoice(p.preset):sfVoice(p.preset))invalid();
  if(p.soundFont!==undefined){
@@ -5653,7 +5724,7 @@ function checkProject(p){
  let total=0;
  for(const t of p.tracks){
   if(!t||typeof t.name!=='string'||!Number.isFinite(t.offset)||Math.abs(t.offset)>18000||!Number.isFinite(t.volume))invalid();
-  if((t.normTarget!=null||t.normDb!=null)&&(!['acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)||![-6,-3,-1].includes(t.normTarget)||!Number.isFinite(t.normDb)||t.normDb< -120||t.normDb>30))invalid();
+  if((t.normTarget!=null||t.normDb!=null)&&(!['acorder-workshop-5','acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||![-6,-3,-1].includes(t.normTarget)||!Number.isFinite(t.normDb)||t.normDb< -120||t.normDb>30))invalid();
   if(Number(t.take!=null)+Number(t.demoId!=null)+Number(t.source!=null)!==1)invalid();
   if(t.cycle!=null&&(!cycleValid(t.cycle)||!t.source||isB(t)||t.offset<0||t.offset>1800))invalid();
   if(t.kitPath!=null&&(typeof t.kitPath!=='string'||t.kitPath.length>8192))invalid();
@@ -5661,7 +5732,7 @@ function checkProject(p){
   if(t.demoId!=null&&![0,1,2,3].includes(t.demoId))invalid();
   if(t.take!=null){
    const a=t.take;
-   if(a.drumMix!==undefined&&(!['acorder-workshop-8','acorder-workshop-9'].includes(p.format)||a.channel!==10||!validDrumMix(a.drumMix)))invalid();
+   if(a.drumMix!==undefined&&(!['acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||a.channel!==10||!validDrumMix(a.drumMix)))invalid();
    if(a.channel!==undefined&&(!v7||!Number.isInteger(a.channel)||a.channel<1||a.channel>16))invalid();
    if(a.sourceId!==undefined&&(!v7||!a.channel||typeof a.sourceId!=='string'||!a.sourceId.trim()||a.sourceId.length>1024||/[\x00-\x1f\x7f]/.test(a.sourceId)))invalid();
    if(a.bank!=null&&(!v7||!Number.isInteger(a.bank)||a.bank<0||a.bank>16383))invalid();
@@ -5671,7 +5742,8 @@ function checkProject(p){
   }
  }
  if(p.soundFont&&!projectUsesSF(p.tracks,p.preset))invalid();
- if(p.format==='acorder-workshop-9'?!cueValid(p.cues,p.bars.length):p.cues!==undefined)invalid();
+ if(['acorder-workshop-9','acorder-workshop-10'].includes(p.format)?!cueValid(p.cues,p.bars.length):p.cues!==undefined)invalid();
+ if(p.format==='acorder-workshop-10'?!lyValid(p.vocalPlan):p.vocalPlan!==undefined)invalid();
  validateForm(p,invalid);validateComparison(p,invalid);
  return p
 }
@@ -5758,7 +5830,7 @@ async function scanKit(files,folder=false,progress=()=>{}){
  return rows
 }
 let kitStop=()=>{};
-$('modal').addEventListener('close',()=>{if(!$('modal').open){kitStop();cueStop();if($('syncPanel')||$('bSetup'))$('inside').replaceChildren()}});
+$('modal').addEventListener('close',()=>{if(!$('modal').open){lyDiscard=null;kitStop();cueStop();if($('syncPanel')||$('bSetup'))$('inside').replaceChildren()}});
 async function openKit(files,mode,folder=false){
  if(!files.length||busy||processing||rec)return;
  if(!folder&&files.length===1&&/\.(?:mid|midi|smf)$/i.test(files[0].name))return checkMidiFile(files[0]);
@@ -6208,8 +6280,9 @@ async function importTracks(files,mode,group=null,plan=null){
    demo=!!demoFiles;comparison=p.comparison||freshComparison();
    if(p.plan){sheetPlan={key:p.plan.key,length:p.plan.length};planClock()}
    songCues=(p.cues||[]).map(cueCopy).sort(cueSort);
+   vocalPlan=p.vocalPlan?lyClone(p.vocalPlan):null;
    setSongForm(p.songForm||[]);
-   setLoopSize(['acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9'].includes(p.format)||basicLoopLengths.includes(p.looplen)?p.looplen:4);loop=p.loop===true;
+   setLoopSize(['acorder-workshop-6','acorder-workshop-7','acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||basicLoopLengths.includes(p.looplen)?p.looplen:4);loop=p.loop===true;
    if(Number.isFinite(p.level))$('level').value=clamp(p.level,0,150);
    $('precount').checked=p.precount!==false;level();gridInfo='Projekt geladen'
   }else if(!add){
@@ -6261,6 +6334,7 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>Spur wiederholen.</strong> Bei einer geladenen Audiospur über ••• die Wiederholung aktivieren. Starttakt, Länge und Anzahl einstellen. Überlänge wird je Durchlauf ausgelassen, fehlende Zeit bleibt still. Der Projektloop arbeitet unabhängig davon.</p><p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
  '<p><strong>6 · Akkorde.</strong> Beim Laden eines neuen Audioprojekts ist „Akkorde für den Song schätzen“ vorausgewählt. Bei gespeicherten Projekten und nach Änderungen am Raster „Song schätzen“ anklicken. Die App sucht in der hörbaren Begleitung nach Dur, Moll, maj7, m7 und 7. Sie lässt erkannte Schlagzeugspuren, Effekte, Gesang und Melodieinstrumente aus und macht höchstens einen Vorschlag pro offenem Takt. Mit S die Instrumente selbst wählen. „Seite schätzen“ verwendet alle hörbaren Spuren der acht sichtbaren Takte. „Vorschläge“ prüft auch beide Takthälften. Gelbe Akkorde bleiben beim Ändern der Lautstärke und bei M oder S stehen. Zum Aktualisieren erneut schätzen. Mit ✓ einen Takt eintragen. „Seite übernehmen“ und „Song übernehmen“ bestätigen nur gelbe Vorschläge. Lücken und bestätigte Akkorde bleiben erhalten. „Rückgängig“ nimmt die letzte Sammelübernahme im aktuellen Raster zurück und schützt spätere Einzelkorrekturen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
  '<p><strong>Songplan.</strong> Mit einer Vorlage beginnen oder eine eigene Form aus Abschnitten und Taktzahlen aufbauen. Der Songplan setzt die Länge auch ohne Spuren. Die Vorlage enthält Form, Spielweisen, Tonart, Tempo und Titel. Im Songplan lassen sich Übergänge auf Schlag 1 und 3 vormerken. Unter „Übergänge“ kannst du die Akkorde am Klavier prüfen. „BiaB-Text“ ergänzt die Spielanweisungen auf Wunsch. In BiaB die Begleitung danach neu erzeugen. Die bestehenden Spuren bleiben unverändert. „Projekt sichern“ speichert zusätzlich die Arbeit am Akkordblatt und die Spuren. „Akkordblatt · Prompt vorbereiten“ fordert ein vollständiges Blatt für die aktuelle Form an. Für die Weiterarbeit an einem vorhandenen Konzept „Nur Akkordblatt“ auswählen und den Prompt in denselben Chat kopieren. „Nur Beratung“ behält die frühere Arbeitsweise bei.</p>'+
+ '<p><strong>Songtext &amp; Lyria.</strong> Lege im Akkordblatt Sprache, Thema, Stimme und Phrasierung fest. Prüfe je Abschnitt, ob und wie dicht gesungen wird. Kopiere den Prompt zu ChatGPT und übernimm die beiden Antwortblöcke in Schritt 4. In Flow Music lädst du den vollständigen instrumentalen WAV-Mix samt Vorlauf selbst hoch und setzt Lyrics und Lyria-Prompt getrennt ein. „Ins Projekt übernehmen“ merkt sich deine Vorgaben und Texte bis zum nächsten Projektwechsel. Danach das Projekt sichern. ACORDER sendet keine Daten an eine KI.</p>'+
  '<p><strong>Akkordblatt einfügen.</strong> Im geplanten Song die Chat-Antwort mit genau einem Codeblock oder den reinen Akkordtext mit | zwischen den Takten einfügen. Pro Abschnitt ist eine Zeile vorgesehen. Nach Prüfung der Takte mit „Übernehmen“ bestätigen. Bestätigte Takte sind zunächst geschützt. Mit „Mehrere Takte“ lassen sich einzelne Abschnitte eingeben.</p>'+
  '<p><strong>Drum-Akzente.</strong> Bei MIDI auf Kanal 10 die Anschläge im Loop oder im Song prüfen und Zwischenschläge der Snare oder Becken für die Wiedergabe reduzieren. Der Hörvergleich betrifft die ganze Spur. Der MIDI-Export enthält weiterhin die originalen Anschläge.</p>'+
  '<p><strong>MIDI öffnen.</strong> Wähle eine lokale MIDI-Datei. Starte ein neues Projekt mit den vorhandenen Akkord- und Part-Markern oder ergänze ein Projekt ab dem gewählten Takt. Der Import übernimmt Noten, Anschlagstärke und Dauer pro Spur und Kanal. Im bestehenden Projekt wird am Projektende gekürzt. Doppelte Spuren sind abgewählt. Neue Spuren sind dort zunächst stumm und spielen nach dem Einschalten in A und B. Unter ••• kannst du die Zuordnung und den Klang wechseln. Jede Kombination aus Spur und Kanal hat einen Klang. Das Tempo bleibt konstant. Pitchbend, spätere Programmwechsel und Controller außer dem Haltepedal werden nicht als Automationsdaten übernommen.</p>'+
@@ -6819,6 +6893,8 @@ function commitPlan(plan,edit,origins=[]){
   $('tracks').scrollTop=0
  }else{
   const before=currentPlan(),media=audio.tracks.length>0;
+  const previousVocal=vocalPlan&&lyPrepare(lySections()).v;
+  const linked=previousVocal&&before.sections.length===previousVocal.sections.length&&before.sections.every((s,i)=>s.name===previousVocal.sections[i].name&&s.bars===previousVocal.sections[i].bars);
   const oldStarts=[];let i=0;
   for(const s of before.sections){oldStarts.push(i);i+=s.bars}
   const order=Array(total).fill(-1);
@@ -6860,6 +6936,7 @@ function commitPlan(plan,edit,origins=[]){
   if(lost&&!confirm(lost+(lost===1?' belegter Takt entfällt':' belegte Takte entfallen')+'. Die betroffenen Akkorde und Vorschläge gehen verloren. Änderung übernehmen?'))return false;
   const next=order.indexOf(selected);
   audio.pause();panic();
+  if(linked&&origins.length===plan.sections.length)vocalPlan=lyPrepare(plan.sections,previousVocal,origins).v;
   bpm=plan.tempo;bars=result;notes=memo;draft=fresh;midiDraft=midiNew;lastAccepted=[];
   selected=loopBar=next>=0?next:clamp(selected,0,total-1);
   if(!sameShape)loop=false;
@@ -6908,7 +6985,7 @@ $('plLane').onclick=e=>{
 function checkSheetPlan(p,invalid){
  const item=p.plan;
  if(item==null){if(!p.tracks.length)invalid();return}
- if(!['acorder-workshop-8','acorder-workshop-9'].includes(p.format)||typeof item!=='object'||!plKeys.includes(item.key)||!Number.isInteger(item.length)||item.length<1||item.length!==p.bars.length||item.length*240/p.bpm>9000+.001||p.origin>18000)invalid()
+ if(!['acorder-workshop-8','acorder-workshop-9','acorder-workshop-10'].includes(p.format)||typeof item!=='object'||!plKeys.includes(item.key)||!Number.isInteger(item.length)||item.length<1||item.length!==p.bars.length||item.length*240/p.bpm>9000+.001||p.origin>18000)invalid()
 }
 // The project stays untouched until all pasted measures pass the same parser
 // as single-bar editing. Preserve existing confirmed work by default.
@@ -7359,6 +7436,427 @@ function lvSFInfoHTML(p){
  const report=lvSFReport(p);
  return report?'<details class="lvSFInfo"><summary style="cursor:pointer;color:var(--mint);font-size:13px">Klangbelegung · MIDI für Live</summary><pre style="max-height:28vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:13px;line-height:1.5;margin:8px 0 0">'+esc(report)+'</pre></details>':''
 }
+
+
+// Songtext & Lyria. Only a text brief leaves the project, via a user action.
+let vocalPlan=null;
+const lyVoices={
+ alto:['Warmer Alt','Warme, tiefe weibliche Altstimme, leicht rauchig und nah am Mikrofon. Volle, weiche Tiefen und eine offene, tragfähige Mittellage.'],
+ mezzo:['Klarer Mezzosopran','Klarer, runder Mezzosopran mit warmem Kern. Helle, mühelose Höhen und ein weicher Stimmeinsatz.'],
+ baritone:['Ruhiger Bariton','Warmer männlicher Bariton, samtig und präsent, in der Tiefe resonant, oben leicht angeraut.'],
+ tenor:['Heller Tenor','Heller, beweglicher Tenor, schlank und klar. In den Höhen entspannt und offen, ohne Druck.'],
+ neutral:['Stimme frei wählen','Eine zur Geschichte passende, natürliche Solostimme mit gut verständlichem Text.']
+};
+const lyLimits={theme:2000,hook:250,style:900,voice:700,phrasing:950,accent:200,lyrics:60000,flow:40000,stamp:40};
+const lyEnums={lang:['de','en'],perspective:['free','ich','du','wir','story'],reprise:['vary','same','develop']};
+const lyPersp={free:'zur Geschichte passend wählen',ich:'Ich-Perspektive',du:'direkte Anrede eines Du',wir:'Wir-Perspektive',story:'erzählend in der dritten Person'};
+const lyReprise={vary:'Wiederhole den Refrain wortgleich. Im letzten Refrain darf sich die Schlussaussage wandeln, die Hook bleibt erkennbar.',same:'Jeder Refrain hat denselben Wortlaut und dieselbe Phrasierung.',develop:'Entwickle jeden Refrain behutsam weiter und halte Hook und Metrum wiedererkennbar.'};
+const lyDensities=[0,1,2,4];
+function lyValid(v){
+ const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const text=(x,max)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(x);
+ if(!plain(v)||!Array.isArray(v.sections)||!v.sections.length||v.sections.length>2048)return false;
+ for(const [k,n] of Object.entries(lyLimits))if(!text(v[k],n))return false;
+ for(const [k,values] of Object.entries(lyEnums))if(!values.includes(v[k]))return false;
+ return v.sections.every(s=>plain(s)&&text(s.name,80)&&s.name.trim()&&Number.isInteger(s.bars)&&s.bars>=1&&s.bars<=50000&&lyDensities.includes(s.mode)&&text(s.note,240))
+}
+function lyClone(v){
+ const copy={};
+ for(const k of [...Object.keys(lyLimits),...Object.keys(lyEnums)])copy[k]=v[k];
+ copy.sections=v.sections.map(({name,bars,mode,note})=>({name,bars,mode,note}));
+ return copy
+}
+function lyDefaults(){
+ return {lang:'en',theme:'',hook:'',style:'',perspective:'free',reprise:'vary',voice:lyVoices.alto[1],
+ phrasing:'Natürliche Atempausen, deutliche Konsonanten, tragende Vokale und sparsames Vibrato. Strophen nah und erzählerisch, im Refrain weiter und offener. Keine langen Melismen oder Ad-libs.',
+ accent:'',lyrics:'',flow:'',stamp:'',sections:[]}
+}
+// A lone substyle marker inside a named section is not a new verse.
+function lySections(){
+ const n=count(),all=songForm.filter(x=>x.bar<=n),named=all.filter(x=>x.name);
+ const list=(named.length?named:all).slice();
+ if(list[0]?.bar!==1)list.unshift({bar:1,name:list.length?'Auftakt':'Song'});
+ return list.map((x,i)=>({name:x.name||'Teil '+(i+1),bars:(list[i+1]?.bar??n+1)-x.bar}))
+}
+function lySilent(name){
+ return /^(?:(?:instrumental(?:es|e)?|intro|outro|auftakt|vorspiel|nachspiel|interlude|zwischenspiel|solo|break|ending|coda|instrumentalteil|intermezzo|vorspann)(?:\b|\d)|.*[\s-]solo(?:\b|\d))/i.test(name.trim())
+}
+function lyPrepare(sections,previous=vocalPlan,origins=null){
+ const v=previous?lyClone(previous):lyDefaults(),old=v.sections;
+ const same=old.length===sections.length&&sections.every((s,i)=>s.name===old[i].name&&s.bars===old[i].bars);
+ const used=new Set();
+ v.sections=sections.map(({name,bars},i)=>{
+  let k=origins?origins[i]:same?i:old.findIndex((r,j)=>r.name===name&&r.bars===bars&&!used.has(j));
+  if(!origins&&k<0)k=old.findIndex((r,j)=>r.name===name&&!used.has(j));
+  used.add(k);
+  const known=Number.isInteger(k)?old[k]:null;
+  return {name,bars,mode:known?.mode??(lySilent(name)?0:2),note:known?.note||''}
+ });
+ return {v,adjusted:!!previous&&!same}
+}
+function lyTime(t){
+ const c=Math.max(0,Math.round(t*100));
+ return Math.floor(c/6000)+':'+pad(Math.floor(c/100)%60)+'.'+pad(c%100)
+}
+function lyGrid(){
+ const n=count(),nominal=start(n),end=audio.duration||nominal;
+ const rows=bars.slice(0,n);while(rows.length<n)rows.push('');
+ return {name:title(),key:sheetPlan?.key||'',n,bpm,origin,end,nominal,rows,
+  cues:songCues.filter(x=>x.bar<=n&&start(x.bar-1)+(x.beat-1)*60/bpm<end).map(cueCopy).sort(cueSort)}
+}
+function lyTag(s,index,sections){
+ const clean=s.name.replace(/[\[\]\x60\r\n]/g,' ').replace(/\s+/g,' ').trim()||'Section '+(index+1);
+ const name=clean.toLowerCase(),num=clean.match(/\d+/)?.[0];
+ let tag=clean;
+ if(/^(?:strophe|verse|vers)(?:\b|\d)/.test(name))tag='Verse'+(num?' '+num:'');
+ else if(/^(?:pre[- ]?(?:chorus|refrain)|vorrefrain)/.test(name))tag='Pre-Chorus';
+ else if(/^(?:refrain|chorus|schlussrefrain|final chorus)(?:\b|\d)/.test(name)){
+  const final=!sections.slice(index+1).some(x=>x.mode&&/^(?:refrain|chorus|schlussrefrain|final chorus)/i.test(x.name));
+  const hasPrior=sections.slice(0,index).some(x=>x.mode&&/^(?:refrain|chorus|schlussrefrain|final chorus)/i.test(x.name));
+  tag=final&&hasPrior?'Final Chorus':'Chorus'
+ }else if(/^(?:bridge|brücke)(?:\b|\d)/.test(name))tag='Bridge';
+ else if(/^(intro|vorspiel|auftakt)/.test(name))tag='Intro';
+ else if(/^(outro|nachspiel|ending|coda)/.test(name))tag='Outro';
+ else if(/^(zwischenspiel|interlude)/.test(name))tag='Interlude';
+ if(!s.mode&&!/^instrumental\b/i.test(tag))tag='Instrumental '+tag;
+ if(s.mode&&/^instrumental\b/i.test(tag))tag=tag.replace(/^instrumental\s*/i,'')||'Vocals';
+ return '['+tag+']'
+}
+const lySpan=(a,b)=>a===b?String(a):a+'–'+b;
+function lyLayout(v,g){
+ let first=1;
+ const time=bar=>g.origin+(bar-1)*240/g.bpm;
+ return v.sections.map((s,i)=>{
+  const last=first+s.bars-1,groups=[];
+  if(s.mode)for(let k=first;k<=last;k+=s.mode)groups.push(lySpan(k,Math.min(last,k+s.mode-1)));
+  const out={...s,first,last,tag:lyTag(s,i,v.sections),groups,from:time(first),to:i===v.sections.length-1?g.end:Math.min(g.end,time(last+1))};
+  first=last+1;return out
+ })
+}
+function lyCueHint(x,g,layout){
+ const at=g.origin+((x.bar-1)*4+x.beat-1)*60/g.bpm;
+ // The pause ends at the next chord boundary. A cue on beat 3
+ // always leaves exactly two beats until the following downbeat.
+ const split=x.beat===1&&(/\s/.test(g.rows[x.bar-1]?.trim()||'')||g.cues.some(y=>y.bar===x.bar&&y.beat===3));
+ const limit=Math.min(g.end,g.origin+((x.bar-1)*4+(split?2:4))*60/g.bpm);
+ const text={shot:'Shot · kurzer Akzent',rest:'Stopp · Pause',hold:'Hold · gehaltener Akkord',p8:'Push · Achtel vorgezogen',p16:'Push · Sechzehntel vorgezogen',play:'Wiedereinsatz'};
+ const section=layout.find(s=>x.bar>=s.first&&x.bar<=s.last);
+ const resume=layout.find(s=>s.mode&&s.to>limit+.001);
+ let result='Takt '+x.bar+' · Schlag '+x.beat+' · '+lyTime(at)+' · '+text[x.kind]+(x.except?' · '+cueExcept[x.except]+' spielen weiter':'')+'. ';
+ if(x.kind==='shot'||x.kind==='rest'){
+  result+=section?.mode?'Die betroffene Zeile kurz halten. Die Stimme vor '+lyTime(at)+' lösen, die Pause freilassen.':'Instrumentale Pause freilassen.';
+  if(resume)result+=' Gesang frühestens ab '+lyTime(Math.max(limit,resume.from))+' in '+resume.tag+' gemäß Phrasenplan.'
+ }else if(x.kind==='hold')result+=section?.mode?'Vokal ruhig ausklingen lassen.':'Instrumental ausklingen lassen.';
+ else if(x.kind==='play')result+='Wiedereinsatz im Playback beachten.';
+ else result+='Zeitmarke bezeichnet den regulären Schlag. Die Vorwegnahme im Playback beachten, die Songzeit bleibt unverändert.';
+ return result
+}
+function lyBrief(v,g,layout=lyLayout(v,g)){
+ const en=v.lang==='en',lang=en?'Englisch':'Deutsch',spoken=en?'English':'German';
+ const total=layout.reduce((a,s)=>a+s.groups.length,0);
+ const key=g.key?plKeyLabel(g.key)+' ('+g.key+')':'Tonart offen';
+ const end=lyTime(g.end),intro=layout.find(s=>s.mode),outro=layout.filter(s=>s.mode).at(-1);
+ const norm=x=>JSON.stringify(x.trim());
+ if(!total||!intro||!outro)return '';
+ const lines=[
+ 'Schreibe für meinen eigenen Song '+norm(g.name)+' einen neuen singbaren Songtext auf '+lang+' und danach den dazu passenden englischen Produktionsprompt für Lyria in Google Flow Music. Ich lade mein eigenes instrumentales WAV separat hoch. Antworte nur mit zwei getrennten Markdown-Codeblöcken im Format text. Kein Begleittext außerhalb der Blöcke.',
+ '',
+ 'KREATIVER AUFTRAG',
+ 'Sprache des Gesangs · '+lang+' ('+spoken+'). Perspektive · '+lyPersp[v.perspective]+'.',
+ v.theme.trim()?'Inhalt, Bilder und Verlauf · '+norm(v.theme):'Entwickle aus Titel, Songform und Harmonie eine konkrete Geschichte mit einem prägnanten Bild und einem emotionalen Wendepunkt.',
+ v.hook.trim()?'Gewünschte Hook wörtlich einbauen · '+norm(v.hook):'Schaffe eine kurze, einprägsame Hook in der Zielsprache.',
+ v.style.trim()?'Stimmung, Stil und weitere Wünsche · '+norm(v.style):'Die Stimmung an Harmonie und Songform orientieren.',
+ 'Refrains gleicher Länge und Zeilenzahl · '+lyReprise[v.reprise]+' Bei unterschiedlichen Längen hat die Zeilenzahl Vorrang. Wiederholungen vollständig ausschreiben.',
+ '',
+ 'GESANG FÜR DEN PRODUKTIONSPROMPT',
+ 'Stimme · '+(v.voice.trim()?norm(v.voice):'Passende Solostimme mit konkreter Lage und Klangfarbe bestimmen.'),
+ 'Artikulation und Phrasierung · '+(v.phrasing.trim()?norm(v.phrasing):'Textbetonung, Atemstellen, Vokallängen, Vibrato und Dynamik konkret festlegen.'),
+ 'Aussprache · '+(v.accent.trim()?norm(v.accent):'Idiomatische Aussprache auf '+lang+', klare Wortenden und natürliche Betonungen.'),
+ '',
+ 'VERBINDLICHE ZEITACHSE DES VOLLSTÄNDIGEN WAV-MIXES',
+ key+' · '+g.bpm+' BPM · 4/4 · '+g.n+' Takte · Gesamtdauer '+end+'. Zeitangaben in Minuten, Sekunden und Hundertsteln ab Dateianfang.',
+ 'Takt 1 beginnt bei '+lyTime(g.origin)+'. '+(g.origin>0?'Den gesamten Vorlauf davor instrumental lassen. ':'')+'Erster Gesang ab '+lyTime(intro.from)+' (Takt '+intro.first+'). Gesang spätestens bis '+lyTime(outro.to)+' (Ende Takt '+outro.last+') ausklingen lassen.',
+ 'Halte die folgende Reihenfolge ein. Jede Taktgruppe entspricht genau einer Textzeile. Kürzere Schlussphrasen bleiben innerhalb des Abschnitts.'
+ ];
+ for(const s of layout){
+  lines.push('',s.tag+' · '+norm(s.name)+' · Takt '+lySpan(s.first,s.last)+' · '+lyTime(s.from)+' bis '+lyTime(s.to),
+   s.mode?s.groups.length+(s.groups.length===1?' Zeile':' Zeilen')+' · Takte je Zeile '+s.groups.join(' / '):'Instrumental · keine Gesangszeile, kein Summen und keine Einwürfe.');
+  if(s.note.trim())lines.push('Abschnittswunsch · '+norm(s.note));
+  const span=g.rows.slice(s.first-1,s.last);
+  if(span.some(Boolean))lines.push('Akkorde | '+span.map(x=>x||'–').join(' | ')+' |')
+ }
+ if(g.rows.some(Boolean))lines.push('','Akkorde nur zur Orientierung für Spannung und Auflösung. Pro Takt stehen ein Akkord oder zwei auf Schlag 1 und 3. „–“ ist offen. Keine Akkordsymbole in den Songtext übernehmen.');
+ if(g.end<g.nominal-.025)lines.push('Der letzte Takt ist verkürzt. Das Ende der WAV-Datei hat Vorrang.');
+ if(g.cues.length)lines.push('','SPIELWEISEN UND ATEMPAUSEN',...g.cues.map(x=>lyCueHint(x,g,layout)),'Beziehe dich bei kritischen Einsätzen und Pausen im zweiten Block konkret auf die entsprechenden Wörter des neuen Texts. Keine Gesangseinsätze in rein instrumentalen Teilen.');
+ lines.push('','AUSGABE',
+ 'Block 1 · Nur die Lyrics für das Feld Lyrics. Verwende die oben angegebenen eckigen Abschnittstags exakt, jeden in einer eigenen Zeile, auch für Instrumentalteile. Genau '+total+' gesungene Textzeilen. Keine Zeitangaben, Taktzahlen, Akkorde, Regiekommentare oder Wiederholungskürzel. Kurze singbare Phrasen, natürliche Wortakzente auf starken Zählzeiten, Zeit zum Atmen. Parallele Strophen metrisch aufeinander abstimmen. Bei zwei Takten pro Zeile meist 6–9 Silben, bei kurzen oder angeschnittenen Phrasen weniger. Passe die Dichte dem Tempo an.',
+ 'Block 2 · Nur ein unmittelbar einsetzbarer Produktionsprompt auf Englisch. Beginne mit der Anweisung, genau eine Leadstimme auf '+lang+' zu dem hochgeladenen Instrumental hinzuzufügen und die Lyrics aus dem Lyrics-Feld wortgetreu zu singen. Verlange ausdrücklich, dass das Playback auf seiner Originalzeitachse unverändert bleibt. Nenne Tempo, Taktart, Tonart sofern bekannt und exakte Dauer. Harmonien, Breaks und Instrumentierung sollen erhalten bleiben. Nenne in einer kompakten Liste alle Abschnitte mit Startzeit, Taktbereich, Phrasenlänge und Gesangspausen. Übersetze die Vorgaben zur Stimme ins Englische. Beschreibe Register, Klangfarbe, Aussprache, Artikulation, Atempausen, Phrasierung und Vibrato konkret. Lege die Dynamik abschnittsweise fest. Keine zusätzlichen Stimmen, Takte, Wiederholungen oder Ad-libs. Die hochgeladene Aufnahme ist die verbindliche instrumentale Grundlage. Den Liedtext nicht nochmals abdrucken.',
+ 'Prüfe vor der Antwort intern die Abschnittsfolge, Zeilenzahlen und Zeitmarken. Gib nur die beiden Codeblöcke aus.');
+ return lines.join('\n')
+}
+// A change detector for the UI, never used for identity or security.
+function lyStamp(text){
+ let n=0;
+ for(let i=0;i<text.length;i++)n=(Math.imul(n,31)+text.charCodeAt(i))>>>0;
+ return text.length+'-'+n
+}
+function lySplitAnswer(text){
+ const parts=[];let fence='',body=[];
+ for(const raw of text.replace(/\r\n?/g,'\n').split('\n')){
+  const s=raw.trim();
+  if(!fence){
+   const f=s.match(/^(\x60{3,}|~{3,})[^\x60~]*$/);
+   if(f){fence=f[1];body=[]}
+  }else if(s===fence){parts.push(body.join('\n').trim());fence=''}
+  else body.push(raw)
+ }
+ if(fence||parts.length!==2||parts.some(s=>!s))throw Error('Zwei vollständige Codeblöcke benötigt. Alternativ die beiden Texte direkt unten einfügen.');
+ if(parts[0].length>lyLimits.lyrics||parts[1].length>lyLimits.flow)throw Error('Antwort zu lang. Bitte kürzer formulieren lassen.');
+ if(!/^\s*\[[^\]\n]+\]/m.test(parts[0])||/^\s*\[[^\]\n]+\]/m.test(parts[1])&&!/\d+:\d\d/.test(parts[1]))throw Error('Erwartet werden zuerst Lyrics mit Abschnittsmarken, dann der Produktionsprompt.');
+ return parts
+}
+function lyCheck(text,layout){
+ if(!text.trim())return '';
+ const list=[];let last=null;
+ for(const line of text.split(/\r?\n/)){
+  const l=line.trim();if(!l)continue;
+  if(/^\[[^\]\n]+\]$/.test(l)){last={tag:l,n:0};list.push(last)}
+  else if(last)last.n++;
+  else return 'Prüfen · Vor dem ersten Abschnitt steht Text.'
+ }
+ if(list.length!==layout.length)return 'Prüfen · '+list.length+' von '+layout.length+' Abschnittsmarken gefunden.';
+ for(const [i,s] of layout.entries()){
+  if(list[i].tag.toLowerCase()!==s.tag.toLowerCase())return 'Prüfen · Abschnitt '+(i+1)+' erwartet '+s.tag+'.';
+  if(list[i].n!==s.groups.length)return 'Prüfen · '+s.name+' hat '+list[i].n+' statt '+s.groups.length+' Textzeilen.'
+ }
+ return 'Abschnitte und Zeilenzahlen stimmen mit dem Plan überein.'
+}
+
+
+
+function lyMixNotes(){
+ const notes=[];
+ if(!audio.tracks.length)return ['Songplan ohne Spuren. Der Text lässt sich schon vorbereiten. Für den WAV-Mix zuerst die Begleitung laden.'];
+ let tracks;
+ try{tracks=wavPlan('song').tracks}
+ catch(e){return ['WAV-Mix prüfen. '+e.message]}
+ if(!tracks.length)notes.push('Keine aktive Spur im vollständigen Mix. Prüfe Mute, Solo und A/B.');
+ const matched=re=>tracks.filter(t=>re.test([t.name,t.source].join(' ')));
+ const singers=matched(/(?:^|[\W_])(?:vocals?|vox|gesang|acappella|stimme|leadvox|sopran)(?:$|[\W_\d])/i);
+ const bass=matched(/(?:^|[\W_])bass(?:$|[\W_\d])/i);
+ if(singers.length)notes.push('Möglicher Gesang im Mix · '+singers.map(t=>t.name).join(', ')+'. Für das Instrumental stummschalten.');
+ if(bass.length>1)notes.push('Mehrere Bassspuren aktiv · '+bass.map(t=>t.name).join(', ')+'. Vor dem Mix prüfen.');
+ if(tracks.some(t=>t.take&&sfVoice(t.take.preset)&&!sfPreset(t.take.preset)))notes.push('Aktive MIDI-Spur ohne passende SoundFont. Vor dem Mix den Klang laden.');
+ if(audio.loop.enabled)notes.push('Loop aktiv. Im WAV-Dialog „Gesamter Song“ wählen.');
+ return notes
+}
+let lyDiscard=null;
+function lyDialog(){
+ if(!canUseForm())return;
+ const groups=lySections();
+ if(groups.length>2048){say('Bitte die Songform zuerst in größere benannte Abschnitte gliedern.');return}
+ const {v,adjusted}=lyPrepare(groups),g=lyGrid(),mixNotes=lyMixNotes(),initial=JSON.stringify(v);
+ const options=items=>Object.entries(items).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t)+'</option>').join('');
+ const outField=(id,name,limit)=>`<div class="lyOutput"><div class="spread wrap"><label for="ly${id}">${name}</label><div class="row"><button id="ly${id}Copy" class="compact">Kopieren</button><button id="ly${id}File" class="compact ghost">.txt</button></div></div><textarea id="ly${id}" rows="10" maxlength="${limit}" spellcheck="false" placeholder="${name} hier einsetzen oder oben die Antwort aufteilen"></textarea></div>`;
+ const fields=['lang','perspective','reprise','theme','hook','style','voice','phrasing','accent','lyrics','flow'];
+ const idFor=k=>'ly'+k[0].toUpperCase()+k.slice(1);
+ const body=`<div id="lyRoot">
+  <div class="lyMeta"><strong>${esc(g.name)}</strong><small>${g.key?esc(plKeyLabel(g.key))+' · ':''}${g.bpm} BPM · 4/4 · ${g.n} Takte · ${lyTime(g.end)}</small></div>
+  <div id="lyNav" role="group" aria-label="Schritte für Songtext und Gesang">
+   <button id="lyStep1">1 · Text &amp; Stimme</button><button id="lyStep2">2 · Songstruktur</button><button id="lyStep3">3 · ChatGPT</button><button id="lyStep4">4 · Flow Music</button>
+  </div>
+  <div id="lyPane1" class="lyPane">
+   <div class="lyCols lyThree">
+    <label>Textsprache<select id="lyLang"><option value="en">Englisch</option><option value="de">Deutsch</option></select></label>
+    <label>Perspektive<select id="lyPerspective">${options({...lyPersp,free:'Frei wählen'})}</select></label>
+    <label>Refrains<select id="lyReprise">${options({vary:'Schluss variieren',same:'Wortgleich',develop:'Weiterentwickeln'})}</select></label>
+   </div>
+   <label>Geschichte und Bilder<textarea id="lyTheme" rows="3" maxlength="2000" placeholder="Was passiert im Song? Welche Bilder sollen bleiben? Was ändert sich in der Bridge?"></textarea></label>
+   <div class="lyCols">
+    <label>Hook oder Textzeile · optional<input id="lyHook" maxlength="250" placeholder="Wortlaut in der gewählten Sprache"></label>
+    <label>Stil, Stimmung und Wünsche<input id="lyStyle" maxlength="900" placeholder="z. B. Soul-Ballade, klare Bilder, keine Klischees"></label>
+   </div>
+   <div class="lyDivider"><b>Leadstimme</b><small>Alle Vorschläge sind frei editierbar.</small></div>
+   <div class="lyCols"><label>Stimmvorlage<select id="lyPreset"><option value="">Eigene Beschreibung</option>${options(Object.fromEntries(Object.entries(lyVoices).map(([k,v])=>[k,v[0]])))}</select></label>
+    <label>Akzent und Aussprache<input id="lyAccent" maxlength="200" placeholder="z. B. neutrales Englisch, weiche Wortenden"></label></div>
+   <div class="lyCols">
+    <label>Lage, Klangfarbe und Nähe<textarea id="lyVoice" rows="4" maxlength="700"></textarea></label>
+    <label>Artikulation, Atem und Phrasierung<textarea id="lyPhrasing" rows="4" maxlength="950"></textarea></label>
+   </div>
+  </div>
+  <div id="lyPane2" class="lyPane" hidden>
+   <div class="spread wrap"><strong id="lyTotal"></strong><small>Zeit ab WAV-Anfang · Minuten und Sekunden</small></div>
+   <div id="lyStructureNote" class="lyNotice" hidden></div>
+   <div id="lySections">
+    <div class="lyPart lyLabels" aria-hidden="true"><span>Abschnitt</span><span>Einsatz</span><span>Aufteilung</span><span>Zeilen</span><span>Vorgabe zum Abschnitt</span></div>
+    ${groups.map((s,i)=>`<div class="lyPart" style="--tone:${formTone(s.name)}">
+      <div class="lyName"><b>${esc(s.name)}</b><small id="lyRange${i}"></small></div>
+      <span class="lyStart" id="lyStart${i}"></span>
+      <select id="lyMode${i}" aria-label="Aufteilung für ${esc(s.name)}"><option value="0">Instrumental</option><option value="1">1 Takt / Zeile</option><option value="2">2 Takte / Zeile</option><option value="4">4 Takte / Zeile</option></select>
+      <span class="lyCount" id="lyCount${i}"></span>
+      <input id="lyNote${i}" maxlength="240" aria-label="Hinweis zu ${esc(s.name)}" placeholder="z. B. leise beginnen">
+     </div>`).join('')}
+   </div>
+   <small>Jede Zeile bleibt in ihrem Abschnitt. Bei ungerader Taktzahl verkürzt sich die letzte Phrase. Die Abschnittsgrenzen änderst du in „Songform“ oder im Songplan.</small>
+   <details id="lyCues"><summary id="lyCuesTitle"></summary><div id="lyCueLines"></div></details>
+  </div>
+  <div id="lyPane3" class="lyPane" hidden>
+   <b>Ein Prompt für zwei getrennte Texte</b>
+   <div>Kopiere diesen Auftrag in ChatGPT. Du bekommst die Lyrics in der gewählten Sprache und die englische Anweisung für Lyria. Die Antwort kannst du in Schritt 4 einfügen.</div>
+   <div id="lyPromptNote" class="lyNotice" hidden></div>
+   <textarea aria-label="Prompt für ChatGPT" id="lyPrompt" rows="13" readonly spellcheck="false"></textarea>
+   <div class="spread wrap"><small id="lyInfo"></small><div class="row wrap"><button id="lyFile">Als .txt</button><button class="primary" id="lyCopy">Prompt kopieren</button></div></div>
+  </div>
+  <div id="lyPane4" class="lyPane" hidden>
+   <div class="spread wrap"><strong>1 · Instrumental vorbereiten</strong><button class="compact" id="lyWav">Übernehmen &amp; WAV-Mix öffnen</button></div>
+   <small>„Gesamter Song · ab Dateianfang“ exportiert den Vorlauf mit. Lade den fertigen Mix selbst in Flow Music unter „+ → Audio“ hoch.</small>
+   <div id="lyMix" class="lyNotice" hidden></div>
+   <div class="spread wrap"><strong>2 · ChatGPT-Antwort übernehmen</strong><button class="compact" id="lySplit">Antwort aufteilen</button></div>
+   <textarea id="lyReturn" rows="3" aria-label="Beide Codeblöcke" maxlength="105000" placeholder="Die vollständige Antwort mit beiden Codeblöcken hier einfügen. Alternativ die beiden Felder unten einzeln ausfüllen."></textarea>
+   <div id="lyStale" class="lyNotice" hidden></div>
+   <div class="lyCols">${outField('Lyrics','Lyrics',lyLimits.lyrics)}${outField('Flow','Lyria-Prompt',lyLimits.flow)}</div>
+   <small id="lyCheck"></small>
+   <small>In Flow Music die Lyrics in das Feld „Lyrics“ und den Lyria-Prompt ins Chatfeld kopieren. Die Texte bleiben hier frei bearbeitbar.</small>
+  </div>
+  <div id="lyBottom">
+   <div class="spread wrap"><small id="lyStatus" role="status" aria-live="polite"></small><small id="lyBriefCount"></small></div>
+   <div class="spread wrap"><button id="lyCancel" class="ghost">Abbrechen</button><div class="row wrap"><button id="lySave">Ins Projekt übernehmen</button><button id="lyNext" class="primary">Weiter</button></div></div>
+  </div>
+ </div>`;
+ dialog('Songtext & Lyria',body);
+ const root=$('lyRoot'),alive=()=>$('lyRoot')===root&&$('modal').open;
+ const status=(msg,err=false)=>{if(alive()){$('lyStatus').textContent=msg;$('lyStatus').classList.toggle('warn',err)}};
+ const notice=(id,lines)=>{$(id).hidden=!lines.length;$(id).textContent=lines.join('\n')};
+ const warnings=[];
+ if(adjusted)warnings.push('Songform geändert. Bitte die Zuordnung der Abschnitte und die Textdichte prüfen.');
+ if(!songForm.some(x=>x.name&&x.bar<=g.n))warnings.push('Es fehlen benannte Abschnitte. Unter „Songform“ kannst du Strophen und Refrains für genauere Vorgaben anlegen.');
+ if(g.rows.some(x=>!x))warnings.push((g.rows.filter(Boolean).length)+' von '+g.n+' Takten bestätigt. Unbestätigte Akkordvorschläge werden ausgelassen.');
+ if(g.origin>0)warnings.push('Takt 1 beginnt bei '+lyTime(g.origin)+'. Den Vorlauf in der WAV-Datei behalten.');
+ if(g.end<g.nominal-.025)warnings.push('Letzter Takt verkürzt. Die Zeitangaben enden am Dateiende.');
+ if(g.end>300)warnings.push('Länger als fünf Minuten. Prüfe vorab die maximale Dauer in deinem Flow-Music-Konto.');
+ notice('lyStructureNote',warnings);
+ notice('lyMix',mixNotes);
+ $('lyWav').disabled=!audio.tracks.length;
+ $('lyCues').hidden=!g.cues.length;
+ $('lyCuesTitle').textContent='Spielweisen und Pausen · '+g.cues.length;
+ let page=1,livePrompt='',stamp=v.stamp,layout=[];
+ const state=()=>JSON.stringify(v);
+ const unsplit=()=>$('lyReturn').value.trim().length>0;
+ const safeClose=()=>!alive()||state()===initial&&!unsplit()||confirm('Änderungen in „Songtext & Lyria“ verwerfen?');
+ lyDiscard=safeClose;
+ function validateResults(){
+  const text=lyCheck(v.lyrics,layout);
+  $('lyCheck').textContent=text;
+  $('lyCheck').classList.toggle('warn',text.startsWith('Prüfen'));
+  const stale=(v.lyrics.trim()||v.flow.trim())&&stamp!==lyStamp(livePrompt);
+  notice('lyStale',stale?['Vorgaben oder Songdaten haben sich geändert. Die bisherige Antwort bleibt erhalten. Bitte Text und Zeitangaben prüfen.']:[]);
+  for(const [key,id] of [['lyrics','lyLyrics'],['flow','lyFlow']])$(id+'Copy').disabled=$(id+'File').disabled=!v[key].trim();
+ }
+ function rebuild(){
+  layout=lyLayout(v,g);
+  const total=layout.reduce((n,s)=>n+s.groups.length,0);
+  const sung=layout.filter(x=>x.mode).length;
+  const summary=total+' Textzeilen · '+sung+' von '+layout.length+' Teilen mit Gesang';
+  $('lyTotal').textContent=summary;
+  $('lyBriefCount').textContent=summary;
+  for(const [i,s] of layout.entries()){
+   $('lyRange'+i).textContent='T. '+lySpan(s.first,s.last);
+   $('lyStart'+i).textContent=lyTime(s.from);
+   $('lyCount'+i).textContent=s.groups.length||'–';
+   $('lyCount'+i).title=s.groups.join(' / ')||'Instrumental';
+   $('lyCount'+i).classList.toggle('lyVoiced',!!s.mode)
+  }
+  $('lyCueLines').textContent=g.cues.map(x=>lyCueHint(x,g,layout)).join('\n');
+  livePrompt=lyBrief(v,g,layout);
+  $('lyPrompt').value=livePrompt;
+  $('lyCopy').disabled=$('lyFile').disabled=!livePrompt;
+  $('lyInfo').textContent=(v.lang==='en'?'Englisch':'Deutsch')+' · '+livePrompt.length.toLocaleString('de-AT')+' Zeichen · '+g.cues.length+(g.cues.length===1?' Spielweise':' Spielweisen');
+  notice('lyPromptNote',livePrompt?warnings:['In Schritt 2 mindestens einen Abschnitt mit Gesang wählen.']);
+  validateResults()
+ }
+ const update=()=>{status('Lokal · keine automatische Übertragung.');rebuild()};
+ const matchVoice=()=>{$('lyPreset').value=Object.keys(lyVoices).find(k=>lyVoices[k][1]===v.voice)||''};
+ for(const k of fields){
+  const el=$(idFor(k));el.value=v[k];
+  const edit=()=>{
+   if(el.value===v[k])return;
+   v[k]=el.value;
+   if(k==='voice')matchVoice();
+   if(k==='lyrics'||k==='flow'){
+    if(!v.lyrics.trim()&&!v.flow.trim())stamp='';
+    else if(!stamp)stamp=lyStamp(livePrompt);
+    v.stamp=stamp;validateResults();status('Texte mit „Ins Projekt übernehmen“ behalten.');return
+   }
+   update()
+  };
+  el.oninput=el.onchange=edit
+ }
+ matchVoice();
+ $('lyPreset').onchange=()=>{
+  const entry=lyVoices[$('lyPreset').value];
+  if(entry){$('lyVoice').value=v.voice=entry[1];update()}
+  else $('lyVoice').focus()
+ };
+ for(const [i,s] of v.sections.entries()){
+  const mode=$('lyMode'+i),note=$('lyNote'+i);
+  mode.value=String(s.mode);note.value=s.note;
+  mode.onchange=()=>{s.mode=+mode.value;update()};
+  note.oninput=note.onchange=()=>{if(s.note!==note.value){s.note=note.value;update()}}
+ }
+ function step(n){
+  page=n;
+  for(let i=1;i<=4;i++){
+   $('lyPane'+i).hidden=i!==n;
+   $('lyStep'+i).classList.toggle('on',i===n);
+   $('lyStep'+i).setAttribute('aria-pressed',String(i===n))
+  }
+  $('lyNext').hidden=n===4;
+  $('lyNext').textContent=n===3?'Zur Antwort':n===2?'Zum Prompt':'Weiter';
+  $('lySave').classList.toggle('primary',n===4);
+  $('modal').scrollTop=0;
+  status(n===4?'Nur die getrennten Texte werden mitgesichert.':'Lokal · keine automatische Übertragung.')
+ }
+ for(let i=1;i<=4;i++)$('lyStep'+i).onclick=()=>step(i);
+ $('lyNext').onclick=()=>step(Math.min(4,page+1));
+ function exportField(button,field,suffix,label){
+  const area=$(field);
+  $(button+'File').onclick=()=>{if(area.value.trim())download(area.value.trim()+'\n','text/plain;charset=utf-8',suffix+'.txt',g.name)};
+  $(button+'Copy').onclick=async()=>{
+   const value=area.value;
+   if(!value.trim())return;
+   try{await navigator.clipboard.writeText(value);if(alive()&&area.value===value)status(label+' kopiert.')}
+   catch{if(alive()&&area.value===value){area.focus();area.select();status('Text markiert. Mit Strg + C kopieren.',true)}}
+  }
+ }
+ exportField('ly','lyPrompt','_ChatGPT_Songtext_Lyria','ChatGPT-Prompt');
+ exportField('lyLyrics','lyLyrics','_Lyrics','Songtext');
+ exportField('lyFlow','lyFlow','_Flow_Prompt','Lyria-Prompt');
+ $('lySplit').onclick=()=>{
+  try{
+   const [lyrics,flow]=lySplitAnswer($('lyReturn').value);
+   if(((v.lyrics.trim()&&lyrics!==v.lyrics.trim())||(v.flow.trim()&&flow!==v.flow.trim()))&&!confirm('Die beiden bisherigen Texte durch diese Antwort ersetzen?'))return;
+   $('lyLyrics').value=v.lyrics=lyrics;$('lyFlow').value=v.flow=flow;
+   v.stamp=stamp=lyStamp(livePrompt);
+   $('lyReturn').value='';validateResults();status('Beide Texte übernommen. Bitte die Zeilenzahl prüfen.')
+  }catch(e){status(e.message,true)}
+ };
+ $('lyCancel').onclick=()=>{if(safeClose()){lyDiscard=null;$('modal').close()}};
+ function apply(wav=false){
+  if(unsplit()){step(4);status('Bitte die Antwort zuerst aufteilen oder das obere Eingabefeld leeren.',true);return}
+  if(!lyValid(v)){status('Bitte die Länge und die Sonderzeichen deiner Eingaben prüfen.',true);return}
+  if(state()!==JSON.stringify(vocalPlan)){
+   vocalPlan=lyClone(v);changed();$('lyBtn').classList.add('on')
+  }
+  lyDiscard=null;
+  if(wav){wavDialog(true);return}
+  $('modal').close();say('Songtext und Vorgaben übernommen. Mit „Projekt sichern“ aufbewahren.')
+ }
+ $('lySave').onclick=()=>apply();
+ $('lyWav').onclick=()=>apply(true);
+ update();step(1)
+}
+$('lyBtn').onclick=lyDialog;
+
 
 keyboard();level();startDemo();frame()
 })();
