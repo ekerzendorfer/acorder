@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.7a</title>
+<title>ACORDER PRO · Hörwerkstatt 0.7b</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -582,11 +582,27 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 #plSheet input[type=checkbox]{flex-shrink:0}
 #plSheet input:focus-visible,#plSheet textarea:focus-visible{outline-offset:1px}
 @media(max-width:670px){#plInstructions{grid-template-columns:minmax(0,1fr);gap:8px}}
+#liveZip{background:#203d39;color:var(--mint);border-color:#427f6d}
+#liveZip:hover{background:#27514a}
+#modal:has(#lvPanel){width:min(580px,95vw);max-height:93dvh}
+#lvPanel{gap:12px;grid-template-columns:minmax(0,1fr)}
+#lvPanel .wavCard{display:grid;gap:6px}
+#lvPanel .wavRow small:first-child{width:53px}
+#lvPanel .wavRow small:last-child{flex:none;color:#b1ccf3}
+#lvChoice{gap:8px;font-size:14px;cursor:pointer}
+#lvChoice input{flex-shrink:0;accent-color:var(--mint)}
+#lvStats{color:var(--mint);font-size:15px}
+#lvFile{font-size:12px;overflow-wrap:anywhere;color:#b1ccf3}
+#lvNotice{color:var(--sun)}
+#lvNotice:empty{display:none}
+#lvPanel small,#lvTip{line-height:1.45}
+#lvProgress{width:100%;accent-color:var(--mint)}
+@media(max-width:1180px){header{height:auto;min-height:68px;flex-wrap:wrap;gap:8px;padding-block:12px}}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.7a</small></div>
-<div class="row wrap actions"><button id="planBtn" aria-haspopup="dialog">Songplan</button><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.7b</small></div>
+<div class="row wrap actions"><button id="planBtn" aria-haspopup="dialog">Songplan</button><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button id="liveZip" data-i="down" aria-haspopup="dialog" title="Aktive Audio- und MIDI-Spuren für Ableton Live als ZIP exportieren">Live-ZIP</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
 <div class="spread project">
@@ -702,9 +718,9 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     for(let i=0;i<bytes.length;i++) v = (v>>>8) ^ table[(v^bytes[i])&255];
     return (v^-1)>>>0;
   }
-  async function checksum(blob) {
+  async function checksum(blob,checkCancel=null) {
     let c = 0;
-    for(let p=0;p<blob.size;p+=4*MiB) c = crc(new Uint8Array(await blob.slice(p,p+4*MiB).arrayBuffer()),c);
+    for(let p=0;p<blob.size;p+=4*MiB){checkCancel?.(); c = crc(new Uint8Array(await blob.slice(p,p+4*MiB).arrayBuffer()),c)}
     return c;
   }
   function filename(raw,extra,flags) {
@@ -851,7 +867,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     for(let i=1;i<ranges.length;i++) check(ranges[i][0]>=ranges[i-1][1]);
     return entries;
   }
-  async function pack(files) {
+  async function pack(files,checkCancel=null) {
     if(!Array.isArray(files)||files.length>ITEMS) fail('Maximal 1024 Dateien pro Projekt.');
     const seen=new Set(), data=[], directory=[];
     const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
@@ -865,7 +881,7 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
       return {raw:encoder.encode(key),blob};
     });
     for(const {raw,blob} of items) {
-      const sum=await checksum(blob);
+      const sum=await checksum(blob,checkCancel);
       const local=new DataView(new ArrayBuffer(30)), cd=new DataView(new ArrayBuffer(46));
       local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(6,2048,true);
       local.setUint16(10,time,true); local.setUint16(12,date,true); local.setUint32(14,sum,true);
@@ -1512,7 +1528,32 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     parts.forEach(({take,events,address},i)=>writeTake(out,events,i+1,take.name,take.preset,undefined,undefined,address));
     return out.file();
   }
-  window.TakeFile=Object.freeze({midi,combined,clip,parts:partsOnly});
+  // Type 1 with a shared end tick, including silent lead and tail in the selection.
+  function live(takes,bpm,from,to,markers=[]){
+    const t=timing(bpm,from),end=t.tick(to),parts=[];
+    if(!Number.isSafeInteger(end)||end<=0)throw Error('Der MIDI-Bereich ist zu kurz.');
+    for(const take of takes){
+      const notes=take.notes.filter(n=>n.end>from&&t.tick(n.start)<end)
+       .map(n=>({...n,start:Math.max(n.start,from),end:Math.min(n.end,to)}));
+      const events=prepare(notes,t,originalChannel(take)!==null);
+      if(!events.length)throw Error('Für „'+take.name+'“ gibt es im gewählten Bereich keine vollständigen MIDI-Ereignisse.');
+      parts.push({take,events})
+    }
+    if(!parts.length)throw Error('Keine aktiven MIDI-Noten.');
+    addresses(parts,false);
+    const out=writer(1,parts.length+1);
+    out.start('Tempo',t.us,0);
+    for(const m of markers){
+      const pos=t.tick(m.time);
+      if(pos>=end)continue;
+      const bytes=new TextEncoder().encode(Array.from(m.text).slice(0,100).join(''));
+      out.event(pos,255,6,...(bytes.length>127?[128|(bytes.length>>>7),bytes.length&127]:[bytes.length]),...bytes)
+    }
+    out.end(end);
+    parts.forEach(({take,events,address},i)=>writeTake(out,events,i+1,take.name,take.preset,undefined,end,address));
+    return out.file()
+  }
+  window.TakeFile=Object.freeze({midi,combined,clip,parts:partsOnly,live});
 })();
 
 (() => {
@@ -1623,18 +1664,19 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     }
     // Render a bounded section on a separate clock. Reuse the decoded buffers,
     // voice scheduling and bus automation, without touching the live transport.
-    async renderStereo(from,frames,rate,fixedLevels=null) {
+    async renderStereo(from,frames,rate,fixedLevels=null,onlyTrack=null,trim=1) {
       const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
       if(!Offline)throw Error('Dieser Browser unterstützt keinen Offline-Mix mit Web Audio.');
       const ctx=new Offline(2,frames,rate), stage=new StudioAudio();
       stage._ctx=ctx;
       const master=ctx.createGain();
-      master.gain.value=this.master.gain.value;
+      master.gain.value=this.master.gain.value*trim;
       master.connect(ctx.destination);
       const to=from+frames/rate;
       const points=fixedLevels?[from]:[from,...(this.routeEdges?.()||[]).filter(at=>at>from&&at<to)];
       const levels=fixedLevels?[fixedLevels]:points.map(at=>this.levelsAt(at));
       for(const t of this.tracks){
+        if(onlyTrack&&t!==onlyTrack)continue;
         const values=levels.map(level=>level(t));
         if(!values.some(v=>v>0))continue;
         const bus=ctx.createGain();
@@ -4789,7 +4831,7 @@ function indicator(){
 }
 function lock(on){
  document.body.classList.toggle('recording',on);
- for(const id of ['planBtn','drumBtn','drCompare','plChordIn','sfButton','midiLoad','biabAdd','syncCheck','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
+ for(const id of ['planBtn','drumBtn','drCompare','plChordIn','sfButton','midiLoad','biabAdd','syncCheck','styles','original','arrangement','versions','editB','abMatch','bLevel','focusB','preset','midiin','precount','open','save','wavMix','liveZip','help','load','kitFolder','add','demo','how','loop','looplen','tap','bpm','origin','set1','play','mid','prev','next','ok','follow','batch','songGuess','acceptPage','acceptSong','undoAccept','midiCheck','paste','print','bb','hear','analyze','entry','title','note','resetMix','songForm','formLoop']){
   const el=$(id); if(on){el.dataset.wasDisabled=el.disabled?'1':'0';el.disabled=true}
   else{el.disabled=el.dataset.wasDisabled==='1';delete el.dataset.wasDisabled}
  }
@@ -4997,10 +5039,10 @@ function wavOverlap(t,from,to){
  }
  return false
 }
-function wavPlan(part){
+function wavPlan(part,align=false){
  const isLoop=part==='loop';
  if(isLoop&&!audio.loop.enabled)throw Error('Bitte zuerst einen Loop aktivieren.');
- const from=isLoop?audio.loop.start:0,to=isLoop?audio.loop.end:audio.duration;
+ const from=isLoop?audio.loop.start:(align?origin:0),to=isLoop?audio.loop.end:audio.duration;
  const rate=audio.ctx.sampleRate,frames=Math.round((to-from)*rate);
  if(frames<1||!Number.isSafeInteger(frames))throw Error('Bitte einen Bereich mit Audio wählen.');
  if(frames*6+36>0xffffffff)throw Error('Der Bereich ist für eine WAV-Datei zu lang. Bitte einen Loop wählen.');
@@ -5086,6 +5128,190 @@ async function exportWav(scope){
  }
 }
 $('wavMix').onclick=wavDialog;
+// Ableton transfer. Every file starts at the same musical instant. Use the
+// existing mix decisions even while rendering only one track at a time.
+function lvSegments(from,to){
+ const edges=[from,...audio.routeEdges().filter(x=>x>from&&x<to),to];
+ return edges.slice(0,-1).map((a,i)=>({a,b:edges[i+1],level:audio.levelsAt(a)}))
+}
+function lvTake(t,segments){
+ const intervals=[];
+ for(const {a,b,level} of segments){
+  if(!(level(t)>0))continue;
+  const x=Math.max(a,t.inAt??0),y=Math.min(b,t.outAt??Infinity);
+  if(y<=x)continue;
+  if(intervals.at(-1)?.[1]===x)intervals.at(-1)[1]=y;
+  else intervals.push([x,y])
+ }
+ const take=takeData(t),notes=[];
+ for(const [a,b] of intervals){
+  for(const n of take.notes)if(n.start<b&&n.end>a){
+   notes.push({...n,start:Math.max(n.start,a),end:Math.min(n.end,b)})
+  }
+ }
+ return {...take,notes}
+}
+// A clip may start after note-off. Check the actual release in the already
+// rendered buffer instead of guessing its length from a SoundFont preset.
+function lvRings(t,segments){
+ if(!(t.samplePeak>0))return false;
+ const {buffer:b,offset}=t;
+ for(const {a,level,b:until} of segments){
+  if(!(level(t)>0))continue;
+  const first=Math.max(0,Math.floor((Math.max(a,t.inAt??0)-offset)*b.sampleRate));
+  const last=Math.min(b.length,Math.ceil((Math.min(until,t.outAt??Infinity)-offset)*b.sampleRate));
+  for(let c=0;c<b.numberOfChannels;c++){
+   const data=b.getChannelData(c);
+   for(let j=first;j<last;j++)if(Math.abs(data[j])>1/16777216)return true
+  }
+ }
+ return false
+}
+function lvPlan(scope,render=false){
+ const r=wavPlan(scope,true),segments=lvSegments(r.from,r.to);
+ const first=r.isLoop?loopBar+1:1, last=r.isLoop?loopLast():count();
+ const name=safeName(title()).slice(0,66).trim();
+ const span=r.isLoop?'T'+first+'-'+last:'Song';
+ const suffix='_Live_'+bpm+'bpm_'+span+'.zip';
+ const rows=[],takes=[],waves=[];
+ for(const t of r.tracks){
+  const take=t.take?lvTake(t,segments):null;
+  const missing=!!take&&sfVoice(take.preset)&&!sfPreset(take.preset);
+  const mid=!!take?.notes.length;
+  // A note may have stopped before this loop while its sample is still ringing.
+  const tail=!!take&&!mid&&!missing&&render&&lvRings(t,segments);
+  if(take&&!mid&&!(render&&tail))continue;
+  const num=String(audio.tracks.indexOf(t)+1).padStart(2,'0');
+  const label=num+'_'+safeName(t.name).slice(0,75).trim();
+  const wav=(!take||render&&!missing)?(take?'MIDI_Audio/':'Audio/')+label+'.wav':'';
+  const row={t,take,mid,missing,wav,label,tail};
+  rows.push(row);
+  if(mid)takes.push({...take,name:num+' '+t.name});
+  if(wav)waves.push(row)
+ }
+ const size=waves.length*(44+r.frames*6);
+ const parts=songForm.filter(x=>x.bar<=last&&x.bar>=first).map(x=>({...x,bar:x.bar-first+1,source:x.bar}));
+ const carry=songForm.filter(x=>x.bar<first).at(-1);
+ if(carry&&parts[0]?.bar!==1)parts.unshift({...carry,bar:1,source:first,continuation:true});
+ const markers=parts.map(x=>({time:r.from+(x.bar-1)*240/bpm,text:((x.name||'Teil')+(x.part?' ['+x.part+']':'')+(x.continuation?' (Fortsetzung)':''))}));
+ const disabled=!rows.length?'Keine aktive Spur in diesem Bereich. Bitte Mute, Solo und A/B prüfen.':
+  size+16*1024*1024>1024*1024*1024?'Die WAVs sind für dieses ZIP zu groß. Bitte den Loop kürzen, Klangkopien abwählen oder weniger Spuren aktivieren.':'';
+ return {...r,rows,takes,waves,first,last,suffix,name,size,parts,markers,disabled,render}
+}
+function lvText(p,gain,files){
+ const copy=p.rows.filter(x=>x.wav&&x.take),raw=p.rows.filter(x=>!x.take);
+ const lines=['ACORDER · '+title(),bpm+' BPM · 4/4 · Takte '+p.first+'–'+p.last+' · '+kitNum(p.frames/p.rate,4)+' s',
+  'Start im Arrangement bei 1.1.1 entspricht Projekttakt '+p.first+'. Der Vorlauf vor dem ersten Takt entfällt.',
+  'Originalzeit ab '+kitNum(p.from,4)+' s · Abhörweg '+p.ids.join(' → '), '',
+  'IN ABLETON LIVE ÖFFNEN','ZIP vollständig entpacken und den Ordner beim Live-Projekt aufbewahren. In einem leeren Arrangement zuerst '+bpm+' BPM und 4/4 einstellen.'];
+ if(p.waves.length)lines.push('Lange Samples automatisch warpen und Fades an Clipgrenzen erzeugen für diesen Import ausschalten.',
+  'WAV-Dateien bei 1.1.1 ablegen. Vor dem Loslassen Strg (Windows) bzw. Cmd (Mac) halten, damit die Dateien auf getrennten Spuren liegen.',
+  'Stereo · 24 Bit PCM · '+p.rate+' Hz · '+p.frames+' Frames je Datei. Die Fader für die WAVs in Live zunächst auf 0 dB lassen.',
+  'Lautstärke, Normalisierung und A/B-Pegel sind in den WAVs enthalten. '+(gain<1?'Gemeinsame Sicherheitsabsenkung '+kitNum(-20*Math.log10(gain),3)+' dB.':'Keine zusätzliche Absenkung.')+' Die Summe beim Mischen in Live auf Übersteuerung prüfen.');
+ if(raw.length)lines.push('Audio enthält die '+raw.length+' aktiven Audio-Einzelspuren.');
+ if(p.takes.length)lines.push('Die Datei im Ordner MIDI bei 1.1.1 einfügen und jeder Spur ein Instrument zuweisen. Das Tempo nach dem Einfügen prüfen.',
+  'SMF 1 · MIDI-Noten mit den Anschlagstärken der Aufnahme. SoundFont, Mischpegel, Normalisierung und die Absenkung der Drum-Akzente sind keine MIDI-Noten. Das Haltepedal ist in die Notendauern eingerechnet.');
+ if(copy.length)lines.push('MIDI_Audio enthält die in ACORDER klingenden MIDI-Spuren als WAV. Für denselben Part entweder die WAV-Kopie oder das Live-Instrument einschalten, sonst klingt er doppelt.');
+ lines.push('','SPUREN');
+ for(const x of p.rows)lines.push(x.label+' · '+(x.mid?'MIDI · '+(x.take.channel?'Kanal '+x.take.channel+' · ':'')+voiceName(x.take.preset)+' · '+x.take.notes.length+' Noten · ':'')+
+  (x.wav||'nur MIDI')+' · Regler '+kitNum(x.t.volume*100,1)+' %'+(x.t.normTarget!=null?' · Normalisierung '+dbText(x.t.normDb):'')+(x.missing?' · SF2 fehlte beim Export':'')+(x.tail?' · Ausklang':''));
+ if(p.parts.length)lines.push('','SONGFORM · TAKTE IM EXPORT',...p.parts.map(x=>'Takt '+x.bar+' · '+(x.name||'Teil')+(x.part?' · BiaB '+x.part:'')+(x.continuation?' · Fortsetzung':'')+' · Originaltakt '+x.source));
+ lines.push('','DATEIEN',...files.map(x=>x.name),'');
+ return lines.join('\r\n')
+}
+function lvDialog(){
+ if(busy||rec||processing)return;
+ const active=audio.loop.enabled;
+ dialog('Spuren für Ableton Live',`<div id="lvPanel" class="stack mt">
+  <div class="spread wrap"><label for="lvScope">Bereich</label><select id="lvScope"><option value="song">Song · ab Takt 1</option><option value="loop" ${active?'':'disabled'}>${active?'Loop · Takt '+(loopBar+1)+'–'+loopLast():'Loop · nicht aktiv'}</option></select></div>
+  <div class="wavCard"><div class="spread wrap"><strong id="lvStats"></strong><small id="lvSize"></small></div><div class="small" id="lvFormat"></div></div>
+  <div><div class="spread wrap"><b>Aktive Spuren</b><small id="lvRoute"></small></div><div class="wavRows" id="lvRows"></div></div>
+  <label class="row" id="lvChoice"><input id="lvRender" type="checkbox" checked> MIDI zusätzlich mit aktuellem Klang als WAV sichern</label>
+  <small id="lvNotice" role="status"></small>
+  <div class="small" id="lvTip"></div>
+  <small>ZIP entpacken und die Spuren bei 1.1.1 ins Arrangement ziehen. Für getrennte Spuren beim Ablegen Strg halten. Hinweise und Songform liegen im ZIP.</small>
+  <div id="lvFile"></div>
+  <div class="spread wrap"><button id="lvBack">Zurück</button><button id="lvMake" class="primary">Live-ZIP erstellen</button></div>
+ </div>`);
+ const opt=$('lvRender'),scope=$('lvScope');
+ scope.value=active?'loop':'song';
+ function refresh(){
+  try{
+   const p=lvPlan(scope.value,opt.checked);
+   const missing=p.rows.filter(x=>x.missing).length,raw=p.rows.filter(x=>!x.take).length;
+   $('lvChoice').hidden=!p.tracks.some(t=>t.take);
+   const copies=p.waves.length-raw;
+   $('lvStats').textContent=raw+' Audio · '+p.takes.length+' MIDI'+(copies?' · '+copies+(copies===1?' Klangkopie':' Klangkopien'):'');
+   $('lvSize').textContent=p.waves.length?'ca. '+kitSize(p.size):'MIDI + Hinweise';
+   $('lvFormat').textContent=bpm+' BPM · 4/4 · '+wavTime(p.frames/p.rate)+(p.waves.length?' · Stereo-WAV · 24 Bit · '+kitNum(p.rate/1000,3)+' kHz':'');
+   $('lvRoute').textContent=p.ids.join(' → ')+' · '+p.rows.length+' von '+audio.tracks.length;
+   $('lvRows').innerHTML=p.rows.map(x=>'<div class="wavRow"><small>'+esc(x.take?'MIDI':'Audio')+'</small><span>'+esc(x.t.name)+'</span><small>'+(x.mid?(x.wav?'MID + WAV':'MID'):x.tail?'Ausklang':'WAV')+'</small></div>').join('');
+   $('lvTip').textContent=(p.isLoop?'Ein Loopdurchlauf. ':origin?'Der Vorlauf vor Takt 1 entfällt. ':'')+
+    (p.waves.length?'Alle WAVs starten gemeinsam und enthalten die eingestellten Pegel. ':'')+
+    (p.takes.length?'Eine editierbare MIDI-Datei mit den aktiven Parts. '+(p.waves.length>raw?'Pro Part nur MIDI oder Klangkopie hörbar schalten.':'In Live Instrumente zuweisen.'):'');
+   $('lvNotice').textContent=p.disabled||(missing&&opt.checked?'Für '+missing+(missing===1?' MIDI-Spur fehlt':' MIDI-Spuren fehlt')+' die Klangbank. Nur die Noten kommen mit. Für eine WAV-Kopie zuerst die passende SoundFont laden.':'');
+   $('lvFile').textContent=p.name+p.suffix;
+   $('lvMake').disabled=!!p.disabled
+  }catch(e){$('lvMake').disabled=true;$('lvNotice').textContent=e.message}
+ }
+ scope.onchange=opt.onchange=refresh;
+ $('lvBack').onclick=()=>$('modal').close();
+ $('lvMake').onclick=()=>lvExport(scope.value,opt.checked);
+ refresh()
+}
+async function lvExport(scope,render){
+ if(busy||rec||processing)return;
+ const job={cancelled:false};
+ const check=()=>{if(job.cancelled)throw new DOMException('Abgebrochen','AbortError')};
+ try{
+  const p=lvPlan(scope,render);
+  if(p.disabled)throw Error(p.disabled);
+  work('Live-ZIP erstellen');
+  $('inside').innerHTML='<div class="stack mt"><strong id="lvTrack"></strong><progress id="lvProgress" max="1"></progress><small id="lvStage" role="status"></small><button id="lvCancel">Export abbrechen</button></div>';
+  $('lvCancel').onclick=()=>{job.cancelled=true;$('lvCancel').disabled=true;$('lvStage').textContent='Export wird abgebrochen …'};
+  const files=[],encoded=[];
+  if(p.takes.length){
+   const data=TakeFile.live(p.takes,bpm,p.from,p.to,p.markers);
+   files.push({name:'MIDI/'+p.name+'_Aktiv.mid',blob:new Blob([data],{type:'audio/midi'})})
+  }
+  let common=1;
+  async function stem(x,trim,i,N){
+   check();
+   $('lvTrack').textContent=(i+1)+' / '+N+' · '+x.t.name;
+   const studio={renderStereo:(from,n,rate)=>audio.renderStereo(from,n,rate,null,x.t,trim)};
+   return MixWav.encode(studio,p,job,(label,f)=>{
+    if(!job.cancelled)$('lvStage').textContent=(trim<1?'Gemeinsamer Pegel · ':'')+label;
+    $('lvProgress').value=(i+f)/N
+   })
+  }
+  for(const [i,x] of p.waves.entries()){
+   const out=await stem(x,1,i,p.waves.length);
+   common=Math.min(common,out.gain);
+   encoded.push({x,blob:out.file,gain:out.gain})
+  }
+  // Apply the same protection to every stem, never normalize tracks independently.
+  const again=encoded.filter(x=>x.gain!==common);
+  for(const [i,item] of again.entries()){
+   item.blob=null;
+   item.blob=(await stem(item.x,common,i,again.length)).file
+  }
+  check();
+  files.push(...encoded.map(x=>({name:x.x.wav,blob:x.blob})));
+  files.push({name:'Live_Hinweise.txt',blob:new Blob(['\ufeff',lvText(p,common,files)],{type:'text/plain;charset=utf-8'})});
+  $('lvTrack').textContent='ZIP zusammenstellen';
+  $('lvProgress').removeAttribute('value');
+  $('lvStage').textContent='Dateien prüfen …';
+  const blob=await Archive.pack(files,check);
+  check();download(blob,'application/zip',p.suffix,p.name);
+  done();say('Live-ZIP · '+p.rows.length+' aktive Spuren · '+kitSize(blob.size)+(common<1?' · gemeinsam um '+kitNum(-20*Math.log10(common),2)+' dB abgesenkt':''))
+ }catch(e){
+  if(busy)done();
+  if(job.cancelled||e.name==='AbortError')say('Live-Export abgebrochen.');else issue(e)
+ }
+}
+$('liveZip').onclick=lvDialog;
+
+
 
 function download(data,type,ext,base=title()){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=safeName(base)+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -5989,6 +6215,7 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>A und B.</strong> A spielt das Original. B ersetzt die Begleitung im gewählten Bereich. „Zum Einsatz“ wiederholt 1, 2, 4 oder 8 Takte sowie exakt passende Songabschnitte. Außerhalb spielt das Original. MIDI, eigene Spuren und erkannte Vocals sind mit A+B markiert. Über ••• lässt sich Audio auch nur A zuordnen. M und S gelten weiter. Änderungen am Tempo dehnen keine Audiodateien.</p>'+
  '<p><strong>N · Spur normalisieren.</strong> ACORDER sucht den höchsten Sample-Pegel der gesamten Quelldatei und passt alle Kanäle gemeinsam an. Wähle −6, −3 oder −1 dBFS. Der Regler wirkt danach. Gleiche Spitzen können unterschiedlich laut klingen. „Zurücksetzen“ entfernt die Korrektur. Ein Instrumentwechsel aktualisiert die Normalisierung.</p>'+
  '<p><strong>A/B angleichen.</strong> Wähle die BiaB-Version und bei Bedarf einen Loop. „Lautheit messen“ pausiert die Wiedergabe. Die integrierte Lautheit in LUFS berücksichtigt die Spurregler, Normalisierung, Mute, Solo und den B-Pegel. A bleibt die Referenz. Gemeinsame A+B-Spuren wie Gesang bleiben außerhalb der Messung und behalten ihren Pegel. Die übernommene Korrektur wirkt auf die gesamte gewählte B-Version. Der Spitzenschutz prüft nur den Messbereich. Nach Änderungen am Mix erneut messen. Beide Korrekturen gelten auch für den WAV-Mix und werden im Projekt gesichert.</p>'+
+ '<p><strong>Live-ZIP.</strong> Das Paket enthält die aktiven Audio-Einzelspuren als WAV und eine mehrspurige MIDI-Datei mit den aktiven Noten. Der Song beginnt auf Takt 1 ohne Vorlauf, ein Loop am ersten gewählten Takt. Solo, Mute und der A/B-Wechsel zählen für den gewählten Bereich. „MIDI_Audio“ enthält auf Wunsch Klangkopien der MIDI-Spuren. In Live je Instrument nur eine Fassung hörbar schalten. Die enthaltene Textdatei beschreibt den Import. Für diese Funktion reicht das lokal geöffnete Projekt.</p>'+
  '<p><strong>WAV-Mix.</strong> „Gesamter Song“ beginnt am Dateianfang mit Vorlauf und endet mit dem Projekt, auch wenn ein Loop aktiv ist. „Aktueller Loop“ gibt den ausgewählten Bereich genau einmal aus. Die Wiedergabe pausiert beim Erstellen der Datei. A/B-Wechsel, gemeinsame Spuren, Mute, Solo, Pegel, Versatz und Wiederholungen folgen dem Abhörmix. Aufgenommene MIDI-Spuren sind mit ihrem eingestellten Klang enthalten. Live gespielte Töne, Vorzähler und das probeweise Abhören von Akkorden werden ausgelassen. ACORDER erstellt lokal eine Stereo-WAV mit 24 Bit bei der Abtastrate der Wiedergabe. Bei Spitzen über 0 dBFS senkt es den gesamten Export auf −0,1 dBFS Spitzenpegel ab. Die Projektpegel bleiben unverändert.</p>'+
  '<p><strong>8 · Projekt sichern.</strong> Das Komplettprojekt enthält Eingangsdateien und Einspielungen. Es ist ein ZIP-Archiv mit der Endung .acorder. Audio bleibt lokal. Die schlanke JSON-Alternative enthält nur Verweise auf die Audioquellen sowie alle MIDI-Noten. Gelbe Vorschläge vorher bestätigen.</p>');
 
@@ -6577,7 +6804,7 @@ function paintPlan(){
  $('planBtn').classList.toggle('on',active);
  $('plChordIn').hidden=!active;
  row.hidden=!active;
- if(!rec&&!processing)for(const id of ['songGuess','batch','analyze','wavMix','syncCheck','resetMix'])$(id).disabled=empty;
+ if(!rec&&!processing)for(const id of ['songGuess','batch','analyze','wavMix','liveZip','syncCheck','resetMix'])$(id).disabled=empty;
  if(empty){
   $('hint').textContent='Start bewegt den Abspielkopf. Zum Hören eine Spur einspielen, MIDI öffnen oder BiaB-Spuren hinzufügen.';
   $('routeInfo').textContent='Mit „BiaB-Text“ Akkorde, Tempo und Part-Marker übertragen.';
