@@ -2,7 +2,7 @@
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>ACORDER PRO · Hörwerkstatt 0.7</title>
+<title>ACORDER PRO · Hörwerkstatt 0.7a</title>
 <style>
 :root{color-scheme:dark;--bg:#101217;--card:#1a1e26;--ink:#f2f5fa;--sub:#a7b2c5;--line:#303642;--mint:#79e3bf;--sun:#ffca82;--track:230px}
 *{box-sizing:border-box}
@@ -567,10 +567,25 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
 @media(max-width:680px){#drControls{grid-template-columns:minmax(74px,110px) minmax(50px,1fr) 49px}.plCaption{flex-direction:column;justify-content:center;align-items:flex-start;padding:6px 10px}.plCells button :is(span,small){font-size:10px;margin-inline:3px}}
 
 
+#plInstructions{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:end;gap:12px}
+#plInstructions :is(input,select){width:100%;height:38px}
+#plAdvice #plCopy{background:#203d39;color:var(--mint);border-color:#427f6d}
+#plAdvice[open] summary{font-weight:600;color:var(--mint)}
+#plAdvice .stack{grid-template-columns:minmax(0,1fr);gap:10px}
+#plAdvice #plPrompt{font-size:13px;width:100%;height:122px}
+#plExpected,.plGroup{color:var(--mint);font-size:13px;overflow-wrap:anywhere}
+.plGroup{background:#18272a;padding:6px 7px;font-weight:600}
+#plCheck.plProblem{color:var(--sun)}
+#plSheet{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#plText{min-width:0;width:100%;resize:vertical}
+#plSheet label{display:flex;gap:7px}
+#plSheet input[type=checkbox]{flex-shrink:0}
+#plSheet input:focus-visible,#plSheet textarea:focus-visible{outline-offset:1px}
+@media(max-width:670px){#plInstructions{grid-template-columns:minmax(0,1fr);gap:8px}}
 </style></head>
 <body>
 <header>
-<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.7</small></div>
+<div class="row logo"><svg viewBox="0 0 32 30" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"><path d="M2 18v6M9 10v12M16 3v15M23 10v12M30 18v6"/></svg>ACORDER <b>PRO</b><small>Hörwerkstatt · 0.7a</small></div>
 <div class="row wrap actions"><button id="planBtn" aria-haspopup="dialog">Songplan</button><button id="open" class="ghost" data-i="folder">Öffnen</button><button id="save" data-i="save">Projekt sichern</button><button id="wavMix" data-i="down" title="Aktuellen Abhörmix als Stereo-WAV exportieren">WAV-Mix</button><button class="ghost" id="help" aria-label="Anleitung" data-i="help"></button></div>
 </header>
 <main>
@@ -1968,7 +1983,9 @@ textarea{width:100%;background:#12161e;color:var(--ink);border:1px solid var(--l
     if(!matches)return null;
     return (matches.find(m=>m.r===bass)||(matches.length===1?matches[0]:null))?.name||null
   }
-  window.Harmony = {parse,bar,note,biab,midi,identify};
+  // The chord prompt and BiaB text export should agree on every advertised quality.
+  const sheetQualities=Object.freeze(Object.keys(shapes).filter(q=>q&&q!=='sus2').sort((a,b)=>shapes[a].length-shapes[b].length));
+  window.Harmony = {parse,bar,note,biab,midi,identify,sheetQualities};
 })();
 /* Original eight-bar study, 4/4 at 84 BPM. Four independent, circular stems. */
 (() => {
@@ -5958,8 +5975,8 @@ $('help').onclick=$('how').onclick=()=>dialog('Mitspielen und aufnehmen',
  '<p><strong>4 · Aufnehmen.</strong> Takt anklicken und „Aufnehmen“ drücken. Bei aktivem Loop endet die Aufnahme nach einem Durchlauf, sonst mit „Beenden“ oder am Songende. Ein neuer Versuch erzeugt eine weitere Spur. Frühere Versuche mit M stummschalten. Der Vorzähler spielt vier Schläge.</p>'+
  '<p><strong>Spur wiederholen.</strong> Bei einer geladenen Audiospur über ••• die Wiederholung aktivieren. Starttakt, Länge und Anzahl einstellen. Überlänge wird je Durchlauf ausgelassen, fehlende Zeit bleibt still. Der Projektloop arbeitet unabhängig davon.</p><p><strong>5 · Bearbeiten.</strong> M = stumm, S = solo. Über ••• den Klang einer Einspielung ändern oder die Spur um Sekunden verschieben. „.mid“ exportiert nur diese Spur. „MIDI für Live“ fasst alle Spuren ab Takt 1 in einer Datei zusammen. Bei aktivem Loop kannst du dort eine einzelne Spur als Clip ab Loopbeginn speichern. Anschläge bleiben unquantisiert, das Haltepedal verlängert die Noten. Pitchbend und weitere Controller werden nicht aufgezeichnet.</p>'+
  '<p><strong>6 · Akkorde.</strong> Beim Laden eines neuen Audioprojekts ist „Akkorde für den Song schätzen“ vorausgewählt. Bei gespeicherten Projekten und nach Änderungen am Raster „Song schätzen“ anklicken. Die App sucht in der hörbaren Begleitung nach Dur, Moll, maj7, m7 und 7. Sie lässt erkannte Schlagzeugspuren, Effekte, Gesang und Melodieinstrumente aus und macht höchstens einen Vorschlag pro offenem Takt. Mit S die Instrumente selbst wählen. „Seite schätzen“ verwendet alle hörbaren Spuren der acht sichtbaren Takte. „Vorschläge“ prüft auch beide Takthälften. Gelbe Akkorde bleiben beim Ändern der Lautstärke und bei M oder S stehen. Zum Aktualisieren erneut schätzen. Mit ✓ einen Takt eintragen. „Seite übernehmen“ und „Song übernehmen“ bestätigen nur gelbe Vorschläge. Lücken und bestätigte Akkorde bleiben erhalten. „Rückgängig“ nimmt die letzte Sammelübernahme im aktuellen Raster zurück und schützt spätere Einzelkorrekturen. Zwei Akkorde wie Gm7 C7 belegen Schlag 1 und 3. B = deutsches H, Bb = B. „BiaB-Text“ benötigt einen lückenlosen Bereich.</p>'+
- '<p><strong>Songplan.</strong> Mit einer Vorlage beginnen oder eine eigene Form aus Abschnitten und Taktzahlen aufbauen. Der Songplan setzt die Länge auch ohne Spuren. Als Vorlage sichern speichert nur die Form mit Tonart, Tempo und Titel. „Projekt sichern“ speichert zusätzlich die Arbeit am Akkordblatt und die Spuren. Der Prompt zur Harmonieplanung lässt sich ohne API in einen Chat kopieren.</p>'+
- '<p><strong>Akkordblatt einfügen.</strong> Im geplanten Song einen vollständigen vorhandenen Akkordtext mit | zwischen den Takten prüfen. Bestätigte Takte sind zunächst geschützt. Mit „Mehrere Takte“ lassen sich einzelne Abschnitte eingeben.</p>'+
+ '<p><strong>Songplan.</strong> Mit einer Vorlage beginnen oder eine eigene Form aus Abschnitten und Taktzahlen aufbauen. Der Songplan setzt die Länge auch ohne Spuren. Als Vorlage sichern speichert nur die Form mit Tonart, Tempo und Titel. „Projekt sichern“ speichert zusätzlich die Arbeit am Akkordblatt und die Spuren. „Akkordblatt · Prompt vorbereiten“ fordert ein vollständiges Blatt für die aktuelle Form an. Für die Weiterarbeit an einem vorhandenen Konzept „Nur Akkordblatt“ auswählen und den Prompt in denselben Chat kopieren. „Nur Beratung“ behält die frühere Arbeitsweise bei.</p>'+
+ '<p><strong>Akkordblatt einfügen.</strong> Im geplanten Song die Chat-Antwort mit genau einem Codeblock oder den reinen Akkordtext mit | zwischen den Takten einfügen. Pro Abschnitt ist eine Zeile vorgesehen. Nach Prüfung der Takte mit „Übernehmen“ bestätigen. Bestätigte Takte sind zunächst geschützt. Mit „Mehrere Takte“ lassen sich einzelne Abschnitte eingeben.</p>'+
  '<p><strong>Drum-Akzente.</strong> Bei MIDI auf Kanal 10 die Anschläge im Loop oder im Song prüfen und Zwischenschläge der Snare oder Becken für die Wiedergabe reduzieren. Der Hörvergleich betrifft die ganze Spur. Der MIDI-Export enthält weiterhin die originalen Anschläge.</p>'+
  '<p><strong>MIDI öffnen.</strong> Wähle eine lokale MIDI-Datei. Starte ein neues Projekt mit den vorhandenen Akkord- und Part-Markern oder ergänze ein Projekt ab dem gewählten Takt. Der Import übernimmt Noten, Anschlagstärke und Dauer pro Spur und Kanal. Im bestehenden Projekt wird am Projektende gekürzt. Doppelte Spuren sind abgewählt. Neue Spuren sind dort zunächst stumm und spielen nach dem Einschalten in A und B. Unter ••• kannst du die Zuordnung und den Klang wechseln. Jede Kombination aus Spur und Kanal hat einen Klang. Das Tempo bleibt konstant. Pitchbend, spätere Programmwechsel und Controller außer dem Haltepedal werden nicht als Automationsdaten übernommen.</p>'+
  '<p><strong>SoundFont laden.</strong> Wähle eine lokale, unkomprimierte .sf2-Datei bis 256 MiB. „Klang“ gilt für das Keyboard und neue Aufnahmen. Unter ••• hat jede Spur eine eigene Klangwahl. Die MIDI-Vorschau wird vorab mit 24 kHz gerendert. Für den endgültigen Klang in Live die MIDI-Spuren exportieren. Ohne passende Bank bleiben SF2-Klänge stumm, einschließlich Drums auf Kanal 10. Das Projekt behält die Noten. Zur Vorschau dienen die Samples mit einfachen Hüllkurven und Loops. Filter, Modulatoren und Effekte der Bank werden nicht nachgebildet. Eine MIDI-Datei enthält keine Samples.</p>'+
@@ -6223,6 +6240,34 @@ function validatePlan(p){
  if(total>50000||total*240/p.tempo>9000)throw Error('Das Projekt darf bis zu 150 Minuten dauern. Bitte die Taktzahl oder das Tempo prüfen.');
  return total
 }
+// Build the chart contract from the editable plan and ACORDER's BiaB-safe vocabulary.
+function planGuidance(p,total,mode,wish=''){
+ const explain=mode==='advice',both=mode==='both';
+ let at=1;
+ const form=p.sections.map(({name,bars,part},i)=>{
+  const start=at;at+=bars;
+  return (explain?'':'Zeile '+(i+1)+' · ')+'Takt '+start+(bars===1?'':'–'+(at-1))+' · '+name+' · '+bars+(bars===1?' Takt':' Takte')+(part?' · BiaB '+part:'')
+ });
+ const task=explain?'Bitte berate mich zur harmonischen Gestaltung meines Songs „'+p.title+'“.':
+  'Erstelle für meinen eigenen Song „'+p.title+'“ ein vollständiges Akkordblatt zum direkten Import in ACORDER.';
+ const lead=[task,plKeyLabel(p.key)+' ('+p.key+') · '+p.tempo+' BPM · 4/4 · '+total+(total===1?' Takt':' Takte')];
+ if(wish.trim())lead.push('Meine musikalischen Wünsche sind '+wish.trim());
+ if(explain)return [...lead,'',...form,'',
+  'Erkläre für jeden Abschnitt die tonale Funktion, den Spannungsverlauf und den Übergang zum nächsten Teil. Wo sind Kontraste oder Wiederholungen sinnvoll? Wie kann ich das Konzept selbst am Klavier prüfen? Bleibe bei dieser Songform und beschreibe die harmonischen Möglichkeiten in Worten.'].join('\n');
+ const lengths=p.sections.map(s=>s.bars),lines=lengths.length;
+ return [...lead,
+  'Setze das in diesem Chat für diesen Song besprochene harmonische Konzept in konkrete Akkorde um. Falls noch kein Konzept vorliegt, entwickle selbst eine stimmige, eigenständige Fassung. Entscheide dich bei Alternativen für eine Lösung. Achte auf wiedererkennbare Teile, gute Stimmführung und die Übergänge.',
+  '',...form,'',
+  both?'Beginne mit genau einem Markdown-Codeblock für das Akkordblatt.':'Antworte ausschließlich mit einem einzigen Markdown-Codeblock für das Akkordblatt.',
+  'Schreibe pro Abschnitt genau eine Zeile in der angegebenen Reihenfolge. Beginne und beende jede Zeile mit | und trenne benachbarte Takte mit einem einfachen |.',
+  'Setze pro Takt einen Akkord oder höchstens zwei Akkorde auf Schlag 1 und 3, getrennt durch ein Leerzeichen. Schreibe auch wiederholte Akkorde und alle Wiederholungen vollständig aus.',
+  'Verwende internationale Akkordsymbole mit B für deutsches H, Bb für deutsches B, # und b als Vorzeichen. Dur ohne Zusatz. Zulässige Zusätze sind '+Harmony.sheetQualities.join(', ')+'. Ein Basston nach / ist möglich. Schreibe jeden Akkord ohne interne Leerzeichen oder Klammern.',
+  'Im Block stehen nur Akkorde und Taktstriche. Lass Überschriften, Nummern, BiaB-Marker, Kommentare, Leerzeilen, Platzhalter und Wiederholungszeichen weg.',
+  'Prüfe vor der Ausgabe die Taktzahl jeder Zeile ('+lengths.join(' + ')+') und korrigiere Abweichungen. Das Ergebnis muss genau '+lines+(lines===1?' Zeile':' Zeilen')+' und insgesamt '+total+(total===1?' Takt':' Takte')+' enthalten.',
+  ...(both?['Erkläre danach in wenigen Sätzen außerhalb des Blocks die harmonische Idee, die wichtigsten Übergänge und einen Hörtest am Klavier. Gib keine zweite Fassung aus.']:[])
+ ].join('\n')
+}
+
 function showPlan(){
  if(!canUseForm())return;
  const allowEdit=isPlan();
@@ -6265,11 +6310,15 @@ function showPlan(){
   <datalist id="plChoices">${choices.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
   <div class="row wrap" id="plTools"><button class="compact" id="plAdd">${icon('plus')} Abschnitt</button><small>„–“ führt den bisherigen BiaB-Substyle weiter. a oder b setzt einen Part-Marker.</small></div>
   <details id="plAdvice">
-   <summary>Harmonisches Konzept · Prompt vorbereiten</summary>
+   <summary>Akkordblatt · Prompt vorbereiten</summary>
    <div class="stack mt">
-    <label>Stil, Stimmung und Wünsche<input type="text" id="plWish" maxlength="500" placeholder="z. B. ruhiger Soul, klare Kontraste, gut am Klavier spielbar"></label>
-    <textarea id="plPrompt" aria-label="Prompt für die Harmonieplanung" rows="7" readonly></textarea>
-    <div class="row wrap"><button id="plCopy" class="compact">Prompt kopieren</button><small>Für einen externen Chat. ACORDER sendet keine Daten.</small></div>
+    <div id="plInstructions">
+     <label>Gewünschte Antwort<select id="plMode"><option value="both" selected>Akkordblatt mit Erklärung</option><option value="chart">Nur Akkordblatt</option><option value="advice">Nur Beratung</option></select></label>
+     <label>Stil, Stimmung und Wünsche<input type="text" id="plWish" maxlength="500" placeholder="z. B. ruhiger Soul, klare Kontraste, gut am Klavier spielbar"></label>
+    </div>
+    <div class="row wrap"><button id="plCopy" class="compact">Prompt kopieren</button><small id="plHow"></small></div>
+    <textarea id="plPrompt" aria-label="Prompt für die Harmonieplanung" rows="6" readonly></textarea>
+    <small>Füge den Prompt in deinen Chat ein. ACORDER sendet keine Daten.</small>
    </div>
   </details>
   <small id="plAlert" role="alert"></small><small id="plStatus" role="status"></small>
@@ -6283,16 +6332,6 @@ function showPlan(){
   sections:rowElements().map(row=>({name:row.querySelector('.plName').value,bars:row.querySelector('.plBars').value,part:row.querySelector('.plPart').value}))});
  const read=()=>{const p=draft();for(const x of p.sections)x.bars=+x.bars;return p};
  const alive=()=>$('planEdit')===panel&&$('modal').open;
- function guidance(p,total){
-  const wish=$('plWish').value.trim(),key=plKeyLabel(p.key);
-  let at=1;
-  const lines=p.sections.map(({name,bars,part})=>{
-   const start=at;at+=bars;
-   return 'Takt '+start+(bars===1?'':'–'+(at-1))+' · '+name+' · '+bars+(bars===1?' Takt':' Takte')+(part?' · BiaB '+part:'')
-  });
-  return ['Bitte berate mich zur harmonischen Gestaltung meines Songs „'+p.title+'“.',key+' · '+p.tempo+' BPM · 4/4 · '+total+' Takte',wish?'Meine Vorgaben sind '+wish:'','',...lines,'',
-   'Erkläre für jeden Abschnitt die tonale Funktion, den Spannungsverlauf und den Übergang zum nächsten Teil. Wo sind Kontraste oder Wiederholungen sinnvoll? Wie kann ich das Konzept selbst am Klavier prüfen? Bleibe bei dieser Songform und beschreibe die harmonischen Möglichkeiten in Worten.'].join('\n')
- }
  function refresh(){
   revision++;note.textContent='';warning.textContent='';
   const p=read(),els=rowElements();
@@ -6321,7 +6360,10 @@ function showPlan(){
   }
   $('plPreview').innerHTML=timeline.join('');
   $('plPreview').hidden=!total;
-  $('plPrompt').value=total?guidance(clean(p),total):'';
+  const mode=$('plMode').value;
+  $('plPrompt').value=total?planGuidance(clean(p),total,mode,$('plWish').value):'';
+  $('plHow').textContent=mode==='advice'?'Der Chat erklärt die Harmonik in Worten.':
+   (edit()?'Nach der Übernahme':'Nach dem Erstellen des Projekts')+' unter „Akkordblatt einfügen“ die Antwort prüfen. Bereits besprochene Ideen werden im selben Chat aufgegriffen.';
   if(!err&&edit()){
    const media=audio.tracks.length>0;
    const oldTotal=source.sections.reduce((sum,s)=>sum+s.bars,0);
@@ -6382,7 +6424,8 @@ function showPlan(){
  }
  $('plTarget').onchange=refresh;
  $('plMeta').oninput=$('plMeta').onchange=()=>{dirtyMeta=true;refresh()};
- $('plWish').oninput=refresh;
+ $('plWish').oninput=$('plMode').onchange=refresh;
+ $('plAdvice').ontoggle=()=>{if($('plAdvice')?.open&&alive())$('plFoot').scrollIntoView({block:'nearest'})};
  list.oninput=list.onchange=()=>{dirtyRows=true;refresh()};
  list.onclick=e=>{
   const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
@@ -6423,9 +6466,9 @@ function showPlan(){
  };
  $('plCopy').onclick=async()=>{
   if(!refresh())return;
-  const field=$('plPrompt'),payload=field.value;field.select();
+  const field=$('plPrompt'),payload=field.value;
   try{await navigator.clipboard.writeText(payload);if(alive()&&field.value===payload)note.textContent='Prompt in die Zwischenablage kopiert.'}
-  catch{if(alive()&&field.value===payload)note.textContent='Text markiert. Bitte mit Strg + C kopieren.'}
+  catch{if(alive()&&field.value===payload){field.focus();field.select();note.textContent='Text markiert. Bitte mit Strg + C kopieren.'}}
  };
  $('plCancel').onclick=()=>$('modal').close();
  $('plApply').onclick=()=>{
@@ -6565,23 +6608,53 @@ function checkSheetPlan(p,invalid){
 }
 // The project stays untouched until all pasted measures pass the same parser
 // as single-bar editing. Preserve existing confirmed work by default.
+// An answer may contain prose around ONE fenced block. Several blocks are
+// ambiguous. Never concatenate alternatives or silently drop a malformed bar.
+function sheetRows(text){
+ const raw=text.replace(/\r\n?/g,'\n').trim();
+ const lines=raw.split('\n'),edges=[];
+ lines.forEach((s,i)=>{if(/^(?:\x60{3,}|~{3,})/.test(s.trim()))edges.push(i)});
+ let body=lines;
+ if(edges.length){
+  const first=lines[edges[0]].trim().match(/^(\x60{3,}|~{3,})[ \t]*[\w.+-]*$/);
+  if(edges.length!==2||!first||lines[edges[1]].trim()!==first[1])
+   return {error:'Bitte nur ein Akkordblatt einfügen. Kopiere dafür den Inhalt eines einzelnen Codeblocks.'};
+  body=lines.slice(edges[0]+1,edges[1]);
+  if(!body.some(s=>s.trim()))return {error:'Der Codeblock enthält keine Takte.'}
+ }
+ const rows=body.filter(s=>s.trim()).map(s=>s.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim()));
+ return {rows,block:!!edges.length}
+}
 $('plChordIn').onclick=()=>{
  if(!reviewReady())return;
- const n=count(),occupied=bars.slice(0,n).filter(Boolean).length;
+ const n=count(),occupied=bars.slice(0,n).filter(Boolean).length,sections=currentPlan()?.sections||[];
  dialog('Akkordblatt einfügen',`<div class="stack mt" id="plSheet">
-  <small>Für alle ${n} Takte. Taktstriche trennen die Takte. Zwei Akkorde mit einem Leerzeichen trennen. Ein Fragezeichen lässt den Takt unverändert.</small>
-  <textarea id="plText" aria-label="Akkordblatt als Text" spellcheck="false" rows="8"></textarea>
+  <small>Füge das Blatt oder die Chat-Antwort mit einem einzelnen Codeblock ein. Trenne Takte mit | und zwei Akkorde im Takt durch ein Leerzeichen. Ein ? lässt den Takt unverändert.</small>
+  <div id="plExpected">${n} ${n===1?'Takt':'Takte'} · ${sections.length} ${sections.length===1?'Abschnitt':'Abschnitte'} · ${sections.map(x=>x.bars).join(' + ')}</div>
+  <textarea id="plText" aria-label="Akkordblatt als Text" spellcheck="false" rows="8" placeholder="Hier mit Strg + V einfügen"></textarea>
+  <label class="row small" id="plWrapOption" hidden><input id="plLoose" type="checkbox">Zeilenumbrüche ignorieren und Takte fortlaufend zählen</label>
   <label class="row small" ${occupied?'':'hidden'}><input id="plOverwrite" type="checkbox">Abweichende bestätigte Akkorde ersetzen</label>
   <div id="plCheck" class="small" role="status"></div><div id="plProof"></div>
   <div class="spread wrap"><button id="plDiscard">Abbrechen</button><button id="plAccept" class="primary" disabled>Übernehmen</button></div>
  </div>`);
  function preview(){
-  const raw=$('plText').value.trim().replace(/^```[a-z]*\s*\n/i,'').replace(/\n```$/,'');
-  const chunks=raw?raw.split(/\r?\n/).filter(v=>v.trim()).flatMap(line=>line.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim())):[];
-  let problem='',differ=0;
-  const changes=[],rows=[];
+  const {rows:lines=[],block,error}=sheetRows($('plText').value);
+  const chunks=lines.flat(),changes=[],rows=[];
+  let problem=error||'',differ=0;
+  let sectionIssue='';
+  if(lines.length>1&&sections.length>1&&(block||lines.length===sections.length)){
+   if(lines.length!==sections.length)sectionIssue=lines.length+' Zeilen für '+sections.length+' Abschnitte.';
+   else{
+    const j=sections.findIndex((s,i)=>lines[i].length!==s.bars);
+    if(j>=0)sectionIssue='Zeile '+(j+1)+' · '+sections[j].name+' · '+lines[j].length+' statt '+sections[j].bars+' '+(sections[j].bars===1?'Takt':'Takte')+'.'
+   }
+  }
+  $('plWrapOption').hidden=!sectionIssue||chunks.length!==n;
+  if(sectionIssue&&($('plWrapOption').hidden||!$('plLoose').checked))problem=sectionIssue+' Bitte die Abschnittslängen prüfen.';
+  const starts=new Map();let start=0;
+  for(const s of sections){starts.set(start,s);start+=s.bars}
   for(const [k,word] of chunks.entries()){
-   if(k>=n)break;
+   if(k>=n||problem)break;
    const ch=Harmony.bar(word);
    if(!ch||!word){problem='Takt '+(k+1)+' prüfen · '+(word||'leeres Feld');break}
    const value=ch.map(x=>x.name).join(' ');
@@ -6589,20 +6662,25 @@ $('plChordIn').onclick=()=>{
    if(bars[k]&&bars[k]!==value)differ++;
    const use=(!bars[k]||$('plOverwrite').checked)&&value!==bars[k];
    if(use)changes.push({k,value});
+   if(starts.has(k)){const section=starts.get(k);
+    rows.push('<div class="plGroup">'+esc(section.name)+' · T. '+(k+1)+(section.bars>1?'–'+(k+section.bars):'')+'</div>')}
    rows.push('<div class="plReview"><small>T. '+(k+1)+'</small><span>'+esc(bars[k]||'–')+'</span><span>'+esc(value)+'</span><small>'+(use?'übernehmen':value===bars[k]?'gleich':'geschützt')+'</small></div>')
   }
-  $('plCheck').textContent=problem||chunks.length+' / '+n+' Takte · '+changes.length+' Änderungen · '+differ+' Abweichungen'+(n!==chunks.length?' · Taktzahl prüfen':'');
+  const msg=$('plCheck');
+  msg.textContent=problem||(block?'Codeblock erkannt · ':'')+chunks.length+' / '+n+' Takte · '+changes.length+' Änderungen · '+differ+' Abweichungen'+(n!==chunks.length&&chunks.length?' · Taktzahl prüfen':'');
+  msg.classList.toggle('plProblem',!!problem||!!chunks.length&&n!==chunks.length);
   $('plProof').innerHTML=rows.length?'<div class="plReview plHead"><b>Takt</b><b>Im Blatt</b><b>Eingefügt</b><b>Auswahl</b></div>'+rows.join(''):'';
   $('plAccept').disabled=!!problem||n!==chunks.length||!changes.length;
   return changes
  }
- $('plText').oninput=$('plOverwrite').onchange=preview;$('plDiscard').onclick=()=>$('modal').close();
+ $('plText').oninput=()=>{$('plLoose').checked=false;preview()};
+ $('plLoose').onchange=$('plOverwrite').onchange=preview;$('plDiscard').onclick=()=>$('modal').close();
  $('plAccept').onclick=()=>{
   const changes=preview();if($('plAccept').disabled)return;
   for(const x of changes){editedBar(x.k);bars[x.k]=x.value}
   changed();$('modal').close();grid();editor();tick();say(changes.length+' Takte übernommen.')
  };
- preview()
+ preview();$('plText').focus()
 };
 
 
